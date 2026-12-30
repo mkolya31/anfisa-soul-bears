@@ -292,6 +292,7 @@ test('черновик → публикация → nginx без CMS → пер�
     await checkAddresses({
       compose,
       login,
+      urlFor,
       save,
       waitFor,
       nextCms,

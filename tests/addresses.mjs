@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 export const checkAddresses = async ({
   compose,
   login,
+  urlFor,
   save,
   waitFor,
   nextCms,
@@ -38,9 +39,10 @@ export const checkAddresses = async ({
       200,
     );
   }
-  compose('start', 'cms', 'worker');
-  const session = await login(nextCms);
-  await save(nextCms, session, '/' + id, { _status: 'draft' });
+  compose('up', '-d', '--force-recreate', 'cms', 'worker');
+  const restarted = urlFor('cms', '3000');
+  const session = await login(restarted);
+  await save(restarted, session, '/' + id, { _status: 'draft' });
   await waitFor(
     live + '/sitemap.xml',
     /<loc>https:\/\/example.test\/<\/loc>\s*<\/url>\s*<\/urlset>/,
