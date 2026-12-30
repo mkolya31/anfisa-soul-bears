@@ -1,0 +1,20 @@
+name: Production PR
+on:
+  pull_request:
+    branches: [production]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  source:
+    name: production-source
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - run: bash deploy/check-source.sh "$SOURCE_REPO" "$SOURCE_BRANCH"
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          SOURCE_BRANCH: ${{ github.head_ref }}
