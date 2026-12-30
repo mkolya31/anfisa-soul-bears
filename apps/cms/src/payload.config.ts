@@ -3,6 +3,7 @@ import { ru } from '@payloadcms/translations/languages/ru';
 import { join, resolve } from 'node:path';
 import { buildConfig, type Payload } from 'payload';
 import { publication } from './publication.ts';
+import { order } from './order.ts';
 import { bears } from './bears.ts';
 
 const dataDir = resolve(process.env.DATA_DIR ?? '.data');
@@ -38,6 +39,7 @@ export const editorConfig = (
       transactionOptions: { behavior: 'immediate' },
     }),
     // Обработку изображений выполняет только Worker. Payload с sharp перекодирует WebP.
+    globals: [order],
     collections: [
       {
         slug: 'users',

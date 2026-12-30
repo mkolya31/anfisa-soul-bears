@@ -3,6 +3,7 @@ import '@fontsource/marck-script/cyrillic-400.css';
 import '@fontsource/manrope/cyrillic-500.css';
 import '@fontsource/manrope/latin-500.css';
 import './atelier.css';
+import { catalog } from '../catalog';
 
 export const metadata = {
   title: 'Авторские мишки Тедди — Anfisa Soul Bears',
@@ -14,6 +15,11 @@ const Layout = ({ children }: { children: React.ReactNode }) => (
     <body>
       <header>
         <a href="/">Anfisa Soul Bears</a>
+        {catalog.order && (
+          <nav>
+            <a href="/order/">Мишка на заказ</a>
+          </nav>
+        )}
       </header>
       <main>{children}</main>
     </body>

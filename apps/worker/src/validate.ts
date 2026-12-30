@@ -41,13 +41,18 @@ export const validate = async (root: string, data: Snapshot) => {
   await validatePages(root, [
     '/',
     ...data.bears.map((b) => '/bears/' + b.slug + '/'),
+    ...(data.order ? ['/order/'] : []),
   ]);
-  for (const bear of data.bears) {
-    for (const photo of bear.photos) {
-      const bytes = await readFile(join(root, photo.src));
-      const hash = createHash('sha256').update(bytes).digest('hex');
-      if (photo.src !== '/photos/' + hash + '.webp')
-        throw new Error('Повреждено фото');
-    }
+  const photos = data.bears.flatMap((bear) => bear.photos);
+  if (data.order) {
+    photos.push(data.order.portrait);
+    for (const step of data.order.steps)
+      if (step.photo) photos.push(step.photo);
+  }
+  for (const photo of photos) {
+    const bytes = await readFile(join(root, photo.src));
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (photo.src !== '/photos/' + hash + '.webp')
+      throw new Error('Повреждено фото');
   }
 };

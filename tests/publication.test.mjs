@@ -4,6 +4,12 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
+const fetch = (url, options = {}) =>
+  globalThis.fetch(url, {
+    ...options,
+    headers: { Connection: 'close', ...options.headers },
+  });
+
 const project = 'atelier-test-' + randomUUID();
 const credentials = { email: 'editor@example.test', password: randomUUID() };
 const env = {
@@ -173,7 +179,7 @@ test('черновик → публикация → nginx без CMS → пер�
     const sold = await waitFor(site + path, /Уже дома/);
     const status = async () => {
       const response = await fetch(cms + '/api/publication', {
-        headers: { ...auth, Connection: 'close' },
+        headers: auth,
       });
       return (await response.json()).state;
     };
