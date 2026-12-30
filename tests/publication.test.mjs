@@ -164,10 +164,12 @@ test('черновик → публикация → nginx без CMS → пер�
     assert.ok(portrait && html.includes(portrait));
     await denied(site + '/photos/' + photo.filename);
     await denied(cms + original);
-    await save(cms, auth, '/' + id, {
-      availability: 'home',
-      _status: 'published',
+    const sale = await fetch(cms + '/api/bears/' + id + '/availability', {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ availability: 'home' }),
     });
+    assert.equal(sale.status, 200);
     const sold = await waitFor(site + path, /Уже дома/);
     const status = async () => {
       const response = await fetch(cms + '/api/publication', {
