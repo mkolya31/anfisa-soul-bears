@@ -42,6 +42,9 @@ export const publish = async (payload: Payload) => {
       env: {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
+        STOREFRONT_URL: process.env.STOREFRONT_URL,
+        TELEGRAM_USERNAME: process.env.TELEGRAM_USERNAME,
+        CONTACT_PHONE: process.env.CONTACT_PHONE,
         NODE_ENV: 'production',
         NEXT_TELEMETRY_DISABLED: '1',
       },
@@ -49,6 +52,7 @@ export const publish = async (payload: Payload) => {
     await cp(join(storefront, 'out'), stage, { recursive: true });
     await chmod(stage, 0o755);
     await access(join(stage, 'index.html'));
+    if (data.order) await access(join(stage, 'order', 'index.html'));
     for (const bear of data.bears)
       await access(join(stage, 'bears', bear.slug, 'index.html'));
   } catch (error) {

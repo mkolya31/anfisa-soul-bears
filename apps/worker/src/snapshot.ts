@@ -91,5 +91,32 @@ export const snapshot = async (
   const bears: PublicBear[] = [];
   for (const bear of docs)
     bears.push(await publicBear(bear, { originals, output }));
-  return { bears };
+  const order = await payload.findGlobal({
+    slug: 'order',
+    draft: false,
+    depth: 1,
+  });
+  if (order._status !== 'published') return { bears };
+  const photo = (media: Media | number) =>
+    renderPhoto(media, 'на заказ', { originals, output });
+  const steps = await Promise.all(
+    order.steps.map(async (step) => ({
+      title: step.title,
+      text: step.text,
+      photo: step.photo ? await photo(step.photo) : undefined,
+    })),
+  );
+  return {
+    bears,
+    order: {
+      title: order.title,
+      greeting: order.greeting,
+      portrait: await photo(order.portrait),
+      priceRub: order.priceRub ?? undefined,
+      duration: order.duration?.trim() || undefined,
+      note: order.note?.trim() || undefined,
+      steps,
+      invitation: order.invitation,
+    },
+  };
 };

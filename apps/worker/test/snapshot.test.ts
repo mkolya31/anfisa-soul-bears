@@ -55,8 +55,42 @@ test('снимок содержит только опубликованные п
     draft: true,
     data: { name: 'Черновик' },
   });
+  const data = {
+    title: 'Мишка на заказ',
+    greeting: 'Я сошью вашего мишку',
+    portrait,
+    steps: Array.from({ length: 5 }, (_, i) => ({
+      title: 'Шаг',
+      text: 'Текст',
+      photo: i === 0 ? portrait : null,
+    })),
+    invitation: 'Напишите мне',
+    duration: 'Месяц',
+    note: 'До осени занята',
+    priceRub: 20000,
+    _status: 'published' as const,
+  };
+  const before = await payload.find({ collection: 'payload-jobs' });
+  await payload.updateGlobal({ slug: 'order', data });
+  const jobs = await payload.find({ collection: 'payload-jobs' });
+  assert.notEqual(jobs.docs[0].id, before.docs[0].id);
+  await payload.updateGlobal({
+    slug: 'order',
+    draft: true,
+    data: { greeting: 'Секрет', portrait: secret },
+  });
+  assert.equal(
+    (await payload.find({ collection: 'payload-jobs' })).docs[0].id,
+    jobs.docs[0].id,
+  );
   const output = join(dir, 'public');
   const result = await snapshot(payload, output);
+  assert.equal(result.order?.greeting, data.greeting);
+  assert.equal(result.order?.steps.length, 5);
+  assert.equal(result.order?.steps[0].photo?.src, result.order?.portrait.src);
+  assert.equal(result.order?.note, data.note);
+  assert.equal(result.order?.duration, data.duration);
+  assert.equal(result.order?.priceRub, data.priceRub);
   assert.equal(result.bears.length, 1);
   const bear = result.bears[0];
   assert.equal(bear.shortStory, 'Любит лес.');

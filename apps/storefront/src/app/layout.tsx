@@ -14,6 +14,9 @@ const Layout = ({ children }: { children: React.ReactNode }) => (
     <body>
       <header>
         <a href="/">Anfisa Soul Bears</a>
+        <nav>
+          <a href="/order/">Мишка на заказ</a>
+        </nav>
       </header>
       <main>{children}</main>
     </body>
