@@ -1,0 +1,16 @@
+{
+  "name": "@atelier/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@atelier/public": "workspace:*",
+    "@atelier/cms": "workspace:*",
+    "payload": "3.97.0",
+    "sharp": "^0.34.5"
+  }
+}

@@ -1,0 +1,13 @@
+.agents
+.idea
+docs/agents
+AGENTS.md
+GLOSSARY.md
+skills-lock.json
+pnpm-lock.yaml
+**/payload-types.ts
+**/importMap.js
+**/migrations
+**/next-env.d.ts
+**/.next
+**/out
