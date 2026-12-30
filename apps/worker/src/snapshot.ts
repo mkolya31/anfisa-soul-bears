@@ -73,6 +73,42 @@ const publicBear = async (
   return { ...card, availability, priceRub };
 };
 
+const compareBears = (a: Bear, b: Bear) => {
+  const rank = { available: 0, reserved: 1, home: 2 };
+  return (
+    rank[a.availability] - rank[b.availability] ||
+    Date.parse(b.firstPublishedAt ?? b.createdAt) -
+      Date.parse(a.firstPublishedAt ?? a.createdAt) ||
+    b.id - a.id
+  );
+};
+
+const addWorkshop = async (
+  payload: Payload,
+  album: Snapshot,
+  { originals, output }: PhotoPaths,
+) => {
+  const home = await payload.findGlobal({ slug: 'home', draft: false });
+  if (home._status === 'published')
+    album.workshop = {
+      title: home.title,
+      greeting: home.greeting,
+      terms: home.terms,
+    };
+  const about = await payload.findGlobal({
+    slug: 'about',
+    draft: false,
+    depth: 1,
+  });
+  if (about._status === 'published')
+    album.about = {
+      photo: await renderPhoto(about.photo, 'мастерской', {
+        originals,
+        output,
+      }),
+      paragraphs: about.paragraphs.map(({ text }) => text),
+    };
+};
 export const snapshot = async (
   payload: Payload,
   publicDir: string,
@@ -88,6 +124,7 @@ export const snapshot = async (
     pagination: false,
     where: { _status: { equals: 'published' } },
   });
+  docs.sort(compareBears);
   const bears: PublicBear[] = [];
   const redirects: Record<string, string> = {};
   for (const bear of docs) {
@@ -97,7 +134,9 @@ export const snapshot = async (
       redirects[previous.slug] = card.slug;
   }
   const order = await publicOrder(payload, { originals, output });
-  return { bears, redirects, order };
+  const album: Snapshot = { bears, redirects, order };
+  await addWorkshop(payload, album, { originals, output });
+  return album;
 };
 
 const publicOrder = async (payload: Payload, paths: PhotoPaths) => {

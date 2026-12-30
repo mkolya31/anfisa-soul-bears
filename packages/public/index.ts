@@ -27,6 +27,8 @@ export type PublicOrder = {
 };
 
 export type Snapshot = {
+  workshop?: { title: string; greeting: string; terms: string };
+  about?: { photo: Photo; paragraphs: string[] };
   bears: PublicBear[];
   redirects?: Record<string, string>;
   order?: PublicOrder;

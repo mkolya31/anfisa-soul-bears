@@ -19,7 +19,23 @@ export const generateMetadata = async (props: Props) => {
     description: bear.materials + '. ' + bear.shortStory,
   };
 };
-const BearPage = async (props: Props) => (
-  <BearCard bear={await findBear(props)} detail />
-);
+import { Purchase } from '../../../Purchase';
+const BearPage = async (props: Props) => {
+  const bear = await findBear(props);
+  return (
+    <BearCard
+      bear={bear}
+      detail
+      purchase={
+        bear.availability === 'available' && (
+          <Purchase
+            terms={catalog.workshop?.terms}
+            name={bear.name}
+            path={'/bears/' + bear.slug + '/'}
+          />
+        )
+      }
+    />
+  );
+};
 export default BearPage;

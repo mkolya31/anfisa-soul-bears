@@ -92,7 +92,11 @@ export const bears: CollectionConfig = {
     beforeChange: [
       async ({ operation, originalDoc, data, req }) => {
         data.previousSlugs = [];
-        if (operation !== 'update') return;
+        if (operation !== 'update') {
+          data.firstPublishedAt =
+            data._status === 'published' ? new Date().toISOString() : null;
+          return;
+        }
         const published = await req.payload.findByID({
           collection: 'bears',
           id: originalDoc.id,
@@ -103,8 +107,17 @@ export const bears: CollectionConfig = {
             _status: true,
             slug: true,
             previousSlugs: true,
+            firstPublishedAt: true,
+            createdAt: true,
           },
         });
+        const firstPublication =
+          data._status === 'published' ? new Date().toISOString() : null;
+        data.firstPublishedAt =
+          published.firstPublishedAt ??
+          (published._status === 'published'
+            ? published.createdAt
+            : firstPublication);
         const previous = published.slug || String(published.id);
         const history = published.previousSlugs ?? [];
         data.previousSlugs = history;
@@ -128,6 +141,7 @@ export const bears: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'firstPublishedAt', type: 'date', admin: { hidden: true } },
     {
       name: 'name',
       type: 'text',
