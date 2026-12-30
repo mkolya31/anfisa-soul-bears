@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd /opt/anfisa-preview
+cd "$HOME/anfisa-preview"
 [[ "$SSH_ORIGINAL_COMMAND" =~ ^[0-9a-f]{40}$ ]]
 export PREVIEW_IMAGE="anfisa-preview:$SSH_ORIGINAL_COMMAND"
 docker load

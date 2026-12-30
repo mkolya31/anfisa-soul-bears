@@ -1,6 +1,10 @@
 services:
   storefront:
     image: ${PREVIEW_IMAGE:?Set PREVIEW_IMAGE}
+    user: "${PREVIEW_UID:-101}:101"
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/cache/nginx:mode=1777
     restart: unless-stopped
     secrets: [preview]
     networks:
