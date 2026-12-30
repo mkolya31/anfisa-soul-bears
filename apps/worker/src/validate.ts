@@ -10,6 +10,11 @@ const localPath = (ref: string) => {
     throw new Error('Неверный путь');
   return path;
 };
+const validateLink = async (root: string, path: string) => {
+  const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
+  const info = await stat(file);
+  if (!info.isFile() || !info.size) throw new Error('Неверная ссылка ' + path);
+};
 const validatePages = async (root: string, pages: string[]) => {
   const links = new Set<string>();
   for (const page of pages) {
@@ -30,12 +35,7 @@ const validatePages = async (root: string, pages: string[]) => {
       if (path) links.add(path);
     }
   }
-  for (const path of links) {
-    const file = join(root, path, path.endsWith('/') ? 'index.html' : '');
-    const info = await stat(file);
-    if (!info.isFile() || !info.size)
-      throw new Error('Неверная ссылка ' + path);
-  }
+  for (const path of links) await validateLink(root, path);
 };
 export const validate = async (root: string, data: Snapshot) => {
   await validatePages(root, [

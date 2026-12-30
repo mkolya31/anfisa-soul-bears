@@ -1,3 +1,4 @@
+import type { SQLiteAdapter } from '@payloadcms/db-sqlite';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
@@ -17,7 +18,8 @@ export const testEditor = async (
   after(async () => {
     sharp.cache(false);
     await payload.destroy();
-    payload.db.drizzle.$client.close();
+    const client = payload.db.client as unknown as SQLiteAdapter['client'];
+    client.close();
     await rm(dir, { recursive: true, force: true, maxRetries: 5 });
   });
   return { dir, payload };

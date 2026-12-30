@@ -1,3 +1,4 @@
+import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import {
   APIError,
@@ -61,7 +62,7 @@ export const changeAvailability = async (
         id: latest.id,
         versionData: { version: { ...latest.version, availability } },
       });
-      await payload.jobs.queue({ task: 'publish', input: {}, req });
+      await queuePublication(req);
     }
     if (commit) await commitTransaction(req);
   } catch (error) {

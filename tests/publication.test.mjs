@@ -169,9 +169,12 @@ test('черновик → публикация → nginx без CMS → пер�
       _status: 'published',
     });
     const sold = await waitFor(site + path, /Уже дома/);
-    const status = async () =>
-      (await (await fetch(cms + '/api/publication', { headers: auth })).json())
-        .state;
+    const status = async () => {
+      const response = await fetch(cms + '/api/publication', {
+        headers: { ...auth, Connection: 'close' },
+      });
+      return (await response.json()).state;
+    };
     await waitForPublication(status, 'success');
     assert.equal(
       (await fetch(site + '/')).headers.get('cache-control'),
