@@ -1,0 +1,46 @@
+name: Closed preview
+on:
+  push:
+    branches: [production]
+  pull_request:
+    branches: [develop, production]
+permissions:
+  contents: read
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash deploy/test-source.sh
+      - run: bash deploy/test-preview.sh
+  deploy:
+    if: github.event_name == 'push' && !github.event.created && github.repository == 'mkolya31/anfisa-soul-bears'
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg "RELEASE=${GITHUB_SHA:0:12}" -t "anfisa-preview:$GITHUB_SHA" deploy/preview
+      - name: Transfer release to VPS
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_TARGET: ${{ secrets.DEPLOY_TARGET }}
+          KNOWN_HOSTS: ${{ secrets.KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          hosts=$(mktemp)
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$key"
+          printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$hosts"
+          docker save "anfisa-preview:$GITHUB_SHA" | gzip | ssh -T -i "$key" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+            "${DEPLOY_TARGET%$'\r'}" "$GITHUB_SHA"

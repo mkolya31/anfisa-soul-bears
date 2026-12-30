@@ -1,0 +1,24 @@
+services:
+  storefront:
+    image: ${PREVIEW_IMAGE:?Set PREVIEW_IMAGE}
+    user: "${PREVIEW_UID:-101}:101"
+    tmpfs:
+      - /tmp:mode=1777
+      - /var/cache/nginx:mode=1777
+    restart: unless-stopped
+    secrets: [preview]
+    networks:
+      gateway:
+        aliases: [anfisa-preview]
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)\" = 401"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+secrets:
+  preview:
+    file: ${PREVIEW_PASSWORD_FILE:?Set PREVIEW_PASSWORD_FILE}
+networks:
+  gateway:
+    external: true
+    name: ${GATEWAY_NETWORK:?Set GATEWAY_NETWORK}
