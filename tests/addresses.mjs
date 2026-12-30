@@ -6,14 +6,24 @@ export const checkAddresses = async ({
   urlFor,
   save,
   waitFor,
+  waitForPublication,
   nextCms,
   headers,
   id,
   path,
   live,
 }) => {
-  const publish = (data) =>
-    save(nextCms, headers, '/' + id, { ...data, _status: 'published' });
+  const status = async () => {
+    const response = await fetch(nextCms + '/api/publication', {
+      headers: { ...headers, Connection: 'close' },
+    });
+    return (await response.json()).state;
+  };
+  const publish = async (data) => {
+    await waitForPublication(status, 'success');
+    await save(nextCms, headers, '/' + id, { ...data, _status: 'published' });
+    await waitForPublication(status, 'success');
+  };
   await publish({ slug: 'lev' });
   await waitFor(live + '/bears/lev/', /Уже дома/);
   await publish({ slug: 'lion' });

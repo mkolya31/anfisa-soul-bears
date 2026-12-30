@@ -295,6 +295,7 @@ test('черновик → публикация → nginx без CMS → пер�
       urlFor,
       save,
       waitFor,
+      waitForPublication,
       nextCms,
       headers,
       id,
