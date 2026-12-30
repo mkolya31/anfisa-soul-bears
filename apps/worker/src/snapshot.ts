@@ -88,15 +88,44 @@ export const snapshot = async (
     pagination: false,
     where: { _status: { equals: 'published' } },
   });
+  const rank = { available: 0, reserved: 1, home: 2 };
+  docs.sort(
+    (a, b) =>
+      rank[a.availability] - rank[b.availability] ||
+      Date.parse(b.firstPublishedAt ?? b.createdAt) -
+        Date.parse(a.firstPublishedAt ?? a.createdAt) ||
+      b.id - a.id,
+  );
   const bears: PublicBear[] = [];
   for (const bear of docs)
     bears.push(await publicBear(bear, { originals, output }));
+  const album: Snapshot = { bears };
+  const home = await payload.findGlobal({ slug: 'home', draft: false });
+  if (home._status === 'published')
+    album.workshop = {
+      title: home.title,
+      greeting: home.greeting,
+      terms: home.terms,
+    };
+  const about = await payload.findGlobal({
+    slug: 'about',
+    draft: false,
+    depth: 1,
+  });
+  if (about._status === 'published')
+    album.about = {
+      photo: await renderPhoto(about.photo, 'мастерской', {
+        originals,
+        output,
+      }),
+      paragraphs: about.paragraphs.map(({ text }) => text),
+    };
   const order = await payload.findGlobal({
     slug: 'order',
     draft: false,
     depth: 1,
   });
-  if (order._status !== 'published') return { bears };
+  if (order._status !== 'published') return album;
   const photo = (media: Media | number) =>
     renderPhoto(media, 'на заказ', { originals, output });
   const steps = await Promise.all(
@@ -107,7 +136,7 @@ export const snapshot = async (
     })),
   );
   return {
-    bears,
+    ...album,
     order: {
       title: order.title,
       greeting: order.greeting,

@@ -54,14 +54,30 @@ export const bears: CollectionConfig = {
     ],
     beforeChange: [
       async ({ operation, originalDoc, data, req }) => {
-        if (operation !== 'update') return;
+        if (operation !== 'update') {
+          data.firstPublishedAt =
+            data._status === 'published' ? new Date().toISOString() : null;
+          return;
+        }
         const published = await req.payload.findByID({
           collection: 'bears',
           id: originalDoc.id,
           req,
           depth: 0,
-          select: { availability: true, _status: true },
+          select: {
+            availability: true,
+            _status: true,
+            firstPublishedAt: true,
+            createdAt: true,
+          },
         });
+        data.firstPublishedAt =
+          published.firstPublishedAt ??
+          (published._status === 'published'
+            ? published.createdAt
+            : data._status === 'published'
+              ? new Date().toISOString()
+              : null);
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')
           data.availability = published.availability;
@@ -75,6 +91,7 @@ export const bears: CollectionConfig = {
     ],
   },
   fields: [
+    { name: 'firstPublishedAt', type: 'date', admin: { hidden: true } },
     {
       name: 'name',
       type: 'text',

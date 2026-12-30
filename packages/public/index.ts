@@ -26,7 +26,12 @@ export type PublicOrder = {
   invitation: string;
 };
 
-export type Snapshot = { bears: PublicBear[]; order?: PublicOrder };
+export type Snapshot = {
+  workshop?: { title: string; greeting: string; terms: string };
+  about?: { photo: Photo; paragraphs: string[] };
+  bears: PublicBear[];
+  order?: PublicOrder;
+};
 
 export const availabilityLabels = {
   available: 'В наличии',

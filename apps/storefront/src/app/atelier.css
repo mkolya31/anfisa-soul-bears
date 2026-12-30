@@ -128,11 +128,15 @@ a {
 }
 .order > h2 {
   margin-top: 3rem;
-  font: 400 2rem/1.3 Lora, serif;
+  font:
+    400 2rem/1.3 Lora,
+    serif;
 }
 .order h3 {
   margin: 0;
-  font: 400 2.5rem/1.1 'Marck Script', cursive;
+  font:
+    400 2.5rem/1.1 'Marck Script',
+    cursive;
 }
 .order .step .note:only-child {
   grid-column: 1 / -1;
@@ -141,5 +145,186 @@ a {
   .order .step:nth-of-type(odd) .portrait {
     order: 1;
     transform: rotate(2deg);
+  }
+}
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.6rem;
+}
+header nav a {
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+main:has(.home) {
+  max-width: none;
+  padding: 0;
+}
+.home {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.welcome,
+.home .terms,
+#about,
+.companions,
+.invitation {
+  margin: 2rem auto;
+  padding-inline: 6vw;
+  max-width: 72rem;
+}
+.welcome h1,
+.home h2,
+.scraps h3 {
+  font:
+    400 clamp(2.3rem, 4vw, 4rem)/1.1 'Marck Script',
+    cursive;
+  margin: 0;
+}
+.welcome p,
+.home .terms {
+  max-width: 64ch;
+  margin: 1.5rem auto;
+}
+.desk {
+  padding: clamp(3rem, 5.6vw, 6rem) 0;
+  background:
+    linear-gradient(#50251022, #39170440),
+    url('./desk.webp') center/cover;
+}
+.desk article {
+  max-width: 1170px;
+  width: 76%;
+  grid-template-columns: 47% 53%;
+  gap: 0;
+  margin: auto;
+  text-align: left;
+}
+.desk .portrait,
+.scraps a {
+  position: relative;
+  padding: 4%;
+  background: #fffaf2;
+  box-shadow:
+    0 3px 6px #42160238,
+    1px 14px 24px #38150740;
+}
+.desk .portrait {
+  transform: rotate(-5deg);
+  z-index: 1;
+}
+.desk .portrait img,
+.scraps img {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.desk .portrait::before,
+.desk .note::after,
+.scraps a::before {
+  content: '';
+  position: absolute;
+  width: 40%;
+  height: clamp(1.8rem, 3vw, 3rem);
+  top: -0.9rem;
+  left: 30%;
+  background: #c38e53b0;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+.desk .note {
+  position: relative;
+  border: none;
+  transform: rotate(1deg) translateX(-4%);
+  background: radial-gradient(
+    ellipse at 46% 41%,
+    #fff4e5,
+    #ffe7cd 78%,
+    #ebc6a4
+  );
+  padding: 10% 7% 10% 14%;
+  box-shadow: 0 8px 12px #37130250;
+}
+.desk .note::after {
+  left: auto;
+  right: -3%;
+  width: 24%;
+  transform: rotate(24deg);
+}
+.desk h2 {
+  margin: 1rem 0;
+  font-size: clamp(3.5rem, 7.4vw, 7rem);
+}
+.desk .note > span {
+  font:
+    400 1.1rem Lora,
+    serif;
+}
+.desk .button {
+  outline: 1px dashed #ffd6a992;
+  outline-offset: -5px;
+  border-radius: 9px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: -0.5rem;
+}
+.pager button {
+  font: inherit;
+  font-size: 1.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.scraps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+.scraps a {
+  color: inherit;
+  text-decoration: none;
+  transform: rotate(-2deg);
+}
+.scraps a:nth-child(even) {
+  transform: rotate(2deg);
+}
+.scraps a:hover h3 {
+  text-decoration: underline;
+}
+.scraps h3 {
+  font-size: 2.4rem;
+  margin-top: 1rem;
+}
+#about article {
+  text-align: left;
+  margin: 4rem auto;
+}
+@media (max-width: 700px) {
+  .desk article {
+    width: 84%;
+    grid-template-columns: 100%;
+  }
+  .desk .portrait {
+    transform: rotate(-3deg);
+  }
+  .desk .note {
+    margin-top: 1.5rem;
+    transform: rotate(1deg);
+    padding: 9%;
+  }
+  .desk .note p {
+    font-size: 1.08rem;
   }
 }
