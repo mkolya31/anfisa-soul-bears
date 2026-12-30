@@ -32,17 +32,25 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    environment: *payload
     volumes:
       - data:/data
       - releases:/releases
+    environment:
+      <<: *payload
+      STOREFRONT_URL: ${STOREFRONT_URL:-https://example.test}
+      TELEGRAM_USERNAME: ${TELEGRAM_USERNAME:-}
+      CONTACT_PHONE: ${CONTACT_PHONE:-}
+    restart: unless-stopped
   nginx:
     image: nginx:1.29-alpine
+    entrypoint: [sh, /etc/nginx/serve.sh]
     ports:
-      - '127.0.0.1:${STOREFRONT_PORT:-8080}:80'
+      - '127.0.0.1:${STOREFRONT_PORT:-8080}:8080'
     volumes:
-      - releases:/releases:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - releases:/releases
+      - ./nginx.conf:/etc/nginx/bootstrap.conf:ro
+      - ./deploy/nginx.sh:/etc/nginx/serve.sh:ro
+      - ./deploy/local.conf:/etc/nginx/access.conf:ro
 
 volumes:
   data:

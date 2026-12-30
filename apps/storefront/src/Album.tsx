@@ -12,6 +12,12 @@ export const Album = ({
   hasOrder?: boolean;
 }) => {
   const [index, setIndex] = useState(0);
+  function previous() {
+    setIndex((index + bears.length - 1) % bears.length);
+  }
+  function next() {
+    setIndex((index + 1) % bears.length);
+  }
   const active = bears[index];
   const others = bears.filter((bear) => bear !== active);
   const reserved = bears.some((bear) => bear.availability === 'reserved');
@@ -27,9 +33,7 @@ export const Album = ({
                   <button
                     type="button"
                     aria-label="Предыдущий мишка"
-                    onClick={() =>
-                      setIndex((index + bears.length - 1) % bears.length)
-                    }
+                    onClick={previous}
                   >
                     ←
                   </button>
@@ -39,7 +43,7 @@ export const Album = ({
                   <button
                     type="button"
                     aria-label="Следующий мишка"
-                    onClick={() => setIndex((index + 1) % bears.length)}
+                    onClick={next}
                   >
                     →
                   </button>

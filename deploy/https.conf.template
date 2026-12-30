@@ -18,5 +18,13 @@ server {
     ssl_certificate /etc/letsencrypt/live/${STORE_HOST}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/${STORE_HOST}/privkey.pem;
     client_max_body_size 20m;
-    location / { return 404; }
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    location / {
+        set $cms anfisa-cms:3000;
+        proxy_pass http://$cms;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_cache off;
+    }
 }

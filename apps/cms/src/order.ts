@@ -1,3 +1,4 @@
+import { queuePublication } from './queuePublication.ts';
 import type { GlobalConfig } from 'payload';
 
 const filled = (value?: string | null) =>
@@ -9,8 +10,7 @@ export const order: GlobalConfig = {
   hooks: {
     afterChange: [
       async ({ doc, req }) => {
-        if (doc._status === 'published')
-          await req.payload.jobs.queue({ task: 'publish', input: {}, req });
+        if (doc._status === 'published') await queuePublication(req);
       },
     ],
   },

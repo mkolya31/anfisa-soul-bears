@@ -73,33 +73,21 @@ const publicBear = async (
   return { ...card, availability, priceRub };
 };
 
-export const snapshot = async (
-  payload: Payload,
-  publicDir: string,
-): Promise<Snapshot> => {
-  const output = join(publicDir, 'photos');
-  await mkdir(output, { recursive: true });
-  const originals = payload.collections.media.config.upload.staticDir;
-  if (!originals) throw new Error('Не задан путь к оригиналам');
-  const { docs } = await payload.find({
-    collection: 'bears',
-    draft: false,
-    depth: 1,
-    pagination: false,
-    where: { _status: { equals: 'published' } },
-  });
+const compareBears = (a: Bear, b: Bear) => {
   const rank = { available: 0, reserved: 1, home: 2 };
-  docs.sort(
-    (a, b) =>
-      rank[a.availability] - rank[b.availability] ||
-      Date.parse(b.firstPublishedAt ?? b.createdAt) -
-        Date.parse(a.firstPublishedAt ?? a.createdAt) ||
-      b.id - a.id,
+  return (
+    rank[a.availability] - rank[b.availability] ||
+    Date.parse(b.firstPublishedAt ?? b.createdAt) -
+      Date.parse(a.firstPublishedAt ?? a.createdAt) ||
+    b.id - a.id
   );
-  const bears: PublicBear[] = [];
-  for (const bear of docs)
-    bears.push(await publicBear(bear, { originals, output }));
-  const album: Snapshot = { bears };
+};
+
+const addWorkshop = async (
+  payload: Payload,
+  album: Snapshot,
+  { originals, output }: PhotoPaths,
+) => {
   const home = await payload.findGlobal({ slug: 'home', draft: false });
   if (home._status === 'published')
     album.workshop = {
@@ -120,6 +108,28 @@ export const snapshot = async (
       }),
       paragraphs: about.paragraphs.map(({ text }) => text),
     };
+};
+export const snapshot = async (
+  payload: Payload,
+  publicDir: string,
+): Promise<Snapshot> => {
+  const output = join(publicDir, 'photos');
+  await mkdir(output, { recursive: true });
+  const originals = payload.collections.media.config.upload.staticDir;
+  if (!originals) throw new Error('Не задан путь к оригиналам');
+  const { docs } = await payload.find({
+    collection: 'bears',
+    draft: false,
+    depth: 1,
+    pagination: false,
+    where: { _status: { equals: 'published' } },
+  });
+  docs.sort(compareBears);
+  const bears: PublicBear[] = [];
+  for (const bear of docs)
+    bears.push(await publicBear(bear, { originals, output }));
+  const album: Snapshot = { bears };
+  await addWorkshop(payload, album, { originals, output });
   const order = await payload.findGlobal({
     slug: 'order',
     draft: false,

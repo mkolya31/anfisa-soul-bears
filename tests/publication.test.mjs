@@ -4,6 +4,12 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
+const fetch = (url, options = {}) =>
+  globalThis.fetch(url, {
+    ...options,
+    headers: { Connection: 'close', ...options.headers },
+  });
+
 const project = 'atelier-test-' + randomUUID();
 const credentials = { email: 'editor@example.test', password: randomUUID() };
 const env = {
@@ -40,6 +46,15 @@ const waitFor = async (url, pattern) => {
     await delay(1000);
   }
   assert.fail(url + ' — ' + last?.slice(0, 400));
+};
+
+const waitForPublication = async (status, expected) => {
+  const deadline = Date.now() + 120000;
+  while (Date.now() < deadline) {
+    if ((await status()) === expected) return;
+    await delay(1000);
+  }
+  assert.equal(await status(), expected);
 };
 
 const login = async (cms) => {
@@ -96,7 +111,7 @@ test('черновик → публикация → nginx без CMS → пер�
   try {
     compose('up', '-d', '--build');
     const cms = urlFor('cms', '3000');
-    const site = urlFor('nginx', '80');
+    const site = urlFor('nginx', '8080');
     const auth = await login(cms);
     const { id } = await save(cms, auth, '?draft=true', {
       name: 'Лёва',
@@ -155,11 +170,94 @@ test('черновик → публикация → nginx без CMS → пер�
     assert.ok(portrait && html.includes(portrait));
     await denied(site + '/photos/' + photo.filename);
     await denied(cms + original);
+    const sale = await fetch(cms + '/api/bears/' + id + '/availability', {
+      method: 'POST',
+      headers: { ...auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ availability: 'home' }),
+    });
+    assert.equal(sale.status, 200);
+    const sold = await waitFor(site + path, /Уже дома/);
+    const status = async () => {
+      const response = await fetch(cms + '/api/publication', {
+        headers: auth,
+      });
+      return (await response.json()).state;
+    };
+    await waitForPublication(status, 'success');
+    assert.equal(
+      (await fetch(site + '/')).headers.get('cache-control'),
+      'no-cache',
+    );
+    const css = html.match(/href="(\/_next\/static\/[^"]+\.css)"/)?.[1];
+    assert.ok(css);
+    assert.equal((await fetch(site + css)).status, 200);
+    compose(
+      'exec',
+      '-T',
+      'worker',
+      'sh',
+      '-c',
+      'mv /data/media/private.webp /data/original',
+    );
     await save(cms, auth, '/' + id, {
-      availability: 'home',
+      shortStory: 'Любит лес.',
       _status: 'published',
     });
-    const sold = await waitFor(site + path, /Уже дома/);
+    await waitForPublication(status, 'failed');
+    assert.equal(await (await fetch(site + path)).text(), sold);
+    compose(
+      'exec',
+      '-T',
+      'worker',
+      'sh',
+      '-c',
+      'mv /data/original /data/media/private.webp',
+    );
+    assert.equal(
+      (await fetch(cms + '/api/publication', { method: 'POST', headers: auth }))
+        .status,
+      202,
+    );
+    await waitForPublication(status, 'success');
+    const restored = await waitFor(site + path, /Любит лес/);
+    await save(cms, auth, '/' + id, {
+      shortStory: 'Ждёт весну.',
+      _status: 'published',
+    });
+    const deadline = Date.now() + 30000;
+    while (
+      !compose(
+        'exec',
+        '-T',
+        'worker',
+        'sh',
+        '-c',
+        'test ! -f /atelier/apps/storefront/snapshot.json || echo building',
+      ).trim()
+    ) {
+      assert.ok(Date.now() < deadline);
+      await delay(300);
+    }
+    compose('kill', 'worker');
+    assert.equal(await (await fetch(site + path)).text(), restored);
+    await save(cms, auth, '/' + id, {
+      shortStory: 'Любит дождь.',
+      _status: 'published',
+    });
+    compose(
+      'run',
+      '--rm',
+      '--no-deps',
+      'worker',
+      'pnpm',
+      '--filter',
+      '@atelier/worker',
+      'start',
+      '--recover',
+    );
+    compose('up', '-d', 'worker');
+    await waitForPublication(status, 'success');
+    const updated = await waitFor(site + path, /Любит дождь/);
     assert.doesNotMatch(sold, /987654|987\s654|₽/);
     assert.doesNotMatch(
       await (await fetch(site + '/')).text(),
@@ -168,13 +266,16 @@ test('черновик → публикация → nginx без CMS → пер�
     compose('stop', 'cms', 'worker');
     assert.equal((await fetch(site + '/no-such-page/')).status, 404);
     assert.equal((await fetch(site + '/')).status, 200);
-    assert.equal(await (await fetch(site + path)).text(), sold);
+    assert.equal(await (await fetch(site + path)).text(), updated);
     assert.equal(
       (await fetch(site + portrait)).headers.get('content-type'),
       'image/webp',
     );
     compose('up', '-d', '--force-recreate');
-    assert.equal(await waitFor(urlFor('nginx', '80') + path, /Уже дома/), sold);
+    assert.equal(
+      await waitFor(urlFor('nginx', '8080') + path, /Уже дома/),
+      updated,
+    );
     const nextCms = urlFor('cms', '3000');
     const headers = await login(nextCms);
     const bear = await (

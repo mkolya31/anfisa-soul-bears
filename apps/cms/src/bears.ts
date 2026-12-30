@@ -1,3 +1,4 @@
+import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import { changeAvailability } from './changeAvailability.ts';
 import { addDataAndFileToRequest, APIError } from 'payload';
@@ -71,13 +72,13 @@ export const bears: CollectionConfig = {
             createdAt: true,
           },
         });
+        const firstPublication =
+          data._status === 'published' ? new Date().toISOString() : null;
         data.firstPublishedAt =
           published.firstPublishedAt ??
           (published._status === 'published'
             ? published.createdAt
-            : data._status === 'published'
-              ? new Date().toISOString()
-              : null);
+            : firstPublication);
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')
           data.availability = published.availability;
@@ -85,8 +86,7 @@ export const bears: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, req }) => {
-        if (doc._status === 'published')
-          await req.payload.jobs.queue({ task: 'publish', input: {}, req });
+        if (doc._status === 'published') await queuePublication(req);
       },
     ],
   },
