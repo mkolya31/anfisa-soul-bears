@@ -15,7 +15,10 @@ export type PublicBear = {
   | { availability: 'available' | 'reserved'; priceRub: number }
 );
 
-export type Snapshot = { bears: PublicBear[] };
+export type Snapshot = {
+  bears: PublicBear[];
+  redirects?: Record<string, string>;
+};
 
 export const availabilityLabels = {
   available: 'В наличии',

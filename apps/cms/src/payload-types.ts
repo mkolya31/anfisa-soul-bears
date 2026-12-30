@@ -179,6 +179,13 @@ export interface Media {
 export interface Bear {
   id: number;
   name: string;
+  slug?: string | null;
+  previousSlugs?:
+    | {
+        slug: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Первая фотография станет портретом.
    */
@@ -188,6 +195,9 @@ export interface Bear {
   heightCm: number;
   materials: string;
   shortStory: string;
+  /**
+   * После первой публикации меняйте доступность в списке «Мишки».
+   */
   availability: 'available' | 'reserved' | 'home';
   priceRub?: number | null;
   updatedAt: string;
@@ -415,6 +425,13 @@ export interface MediaSelect<T extends boolean = true> {
  */
 export interface BearsSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
+  previousSlugs?:
+    | T
+    | {
+        slug?: T;
+        id?: T;
+      };
   photos?: T;
   birthMonth?: T;
   birthYear?: T;

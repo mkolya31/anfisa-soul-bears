@@ -1,4 +1,5 @@
 x-payload: &payload
+  STOREFRONT_URL: ${STOREFRONT_URL:-https://example.test}
   PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET in .env}
 
 services:

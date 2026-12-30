@@ -59,7 +59,7 @@ const publicBear = async (
   if (!photos.length) throw new Error('Нет портрета для мишки ' + name);
   const card = {
     id,
-    slug: String(id),
+    slug: bear.slug || String(id),
     name,
     birthYear,
     birthMonth: Number(bear.birthMonth),
@@ -89,7 +89,12 @@ export const snapshot = async (
     where: { _status: { equals: 'published' } },
   });
   const bears: PublicBear[] = [];
-  for (const bear of docs)
-    bears.push(await publicBear(bear, { originals, output }));
-  return { bears };
+  const redirects: Record<string, string> = {};
+  for (const bear of docs) {
+    const card = await publicBear(bear, { originals, output });
+    bears.push(card);
+    for (const previous of bear.previousSlugs ?? [])
+      redirects[previous.slug] = card.slug;
+  }
+  return { bears, redirects };
 };

@@ -42,11 +42,14 @@ export const publish = async (payload: Payload) => {
       env: {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
+        STOREFRONT_URL: process.env.STOREFRONT_URL,
         NODE_ENV: 'production',
         NEXT_TELEMETRY_DISABLED: '1',
       },
     });
     await cp(join(storefront, 'out'), stage, { recursive: true });
+    if (!data.bears.length)
+      await rm(join(stage, 'bears'), { recursive: true, force: true });
     await chmod(stage, 0o755);
     await access(join(stage, 'index.html'));
     for (const bear of data.bears)
