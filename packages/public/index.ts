@@ -28,8 +28,8 @@ export type PublicOrder = {
 
 export type Snapshot = {
   bears: PublicBear[];
-  order?: PublicOrder;
   redirects?: Record<string, string>;
+  order?: PublicOrder;
 };
 
 export const availabilityLabels = {

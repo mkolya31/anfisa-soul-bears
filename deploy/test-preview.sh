@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+export COMPOSE_FILE=preview/compose.yaml
 export COMPOSE_PROJECT_NAME="preview-test-$$"
 export GATEWAY_NETWORK="$COMPOSE_PROJECT_NAME"
 export PREVIEW_PASSWORD_FILE="$(mktemp)"
@@ -20,5 +21,5 @@ for version in one two; do
   export PREVIEW_IMAGE="$COMPOSE_PROJECT_NAME:$version"
   docker build --build-arg "RELEASE=$version" -t "$PREVIEW_IMAGE" preview
   docker compose up -d --wait
-  docker compose exec -T storefront sh -s -- "$version" "$password" < verify.sh
+  docker compose exec -T storefront sh -s -- "$version" "$password" < preview/verify.sh
 done

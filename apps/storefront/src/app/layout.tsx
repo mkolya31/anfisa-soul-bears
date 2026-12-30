@@ -3,6 +3,7 @@ import '@fontsource/marck-script/cyrillic-400.css';
 import '@fontsource/manrope/cyrillic-500.css';
 import '@fontsource/manrope/latin-500.css';
 import './atelier.css';
+import { catalog } from '../catalog';
 
 export const metadata = {
   metadataBase: new URL(process.env.STOREFRONT_URL || 'http://localhost:8080'),
@@ -16,9 +17,11 @@ const Layout = ({ children }: { children: React.ReactNode }) => (
     <body>
       <header>
         <a href="/">Anfisa Soul Bears</a>
-        <nav>
-          <a href="/order/">Мишка на заказ</a>
-        </nav>
+        {catalog.order && (
+          <nav>
+            <a href="/order/">Мишка на заказ</a>
+          </nav>
+        )}
       </header>
       <main>{children}</main>
     </body>

@@ -1,10 +1,49 @@
+x-payload: &payload
+  PAYLOAD_SECRET: ${PAYLOAD_SECRET:?}
+  CMS_URL: ${CMS_URL:?}
+
 services:
+  init:
+    image: anfisa-init:${RELEASE:?}
+    command: ['pnpm', '--filter', '@atelier/cms', 'run', 'init']
+    environment:
+      <<: *payload
+      EDITOR_EMAIL: ${EDITOR_EMAIL:?}
+      EDITOR_PASSWORD: ${EDITOR_PASSWORD:?}
+    volumes:
+      - data:/data
+    networks: [private]
+  cms:
+    image: anfisa-cms:${RELEASE:?}
+    environment: *payload
+    restart: unless-stopped
+    volumes:
+      - data:/data
+    networks:
+      gateway:
+        aliases: [anfisa-cms]
+  worker:
+    image: anfisa-worker:${RELEASE:?}
+    environment:
+      <<: *payload
+      STOREFRONT_URL: ${STOREFRONT_URL:?}
+      TELEGRAM_USERNAME: ${TELEGRAM_USERNAME:-}
+      CONTACT_PHONE: ${CONTACT_PHONE:-}
+      PROBE_URL: ${STOREFRONT_URL:?}
+      PREVIEW_AUTH_FILE: /run/secrets/probe
+    restart: unless-stopped
+    volumes:
+      - data:/data
+      - releases:/releases
+    secrets: [probe]
+    networks: [private]
   storefront:
-    image: ${PREVIEW_IMAGE:?Set PREVIEW_IMAGE}
-    user: "${PREVIEW_UID:-101}:101"
+    image: anfisa-nginx:${RELEASE:?}
+    user: "${PREVIEW_UID:?}:101"
     tmpfs:
       - /tmp:mode=1777
-      - /var/cache/nginx:mode=1777
+    volumes:
+      - releases:/releases
     restart: unless-stopped
     secrets: [preview]
     networks:
@@ -17,8 +56,14 @@ services:
       retries: 5
 secrets:
   preview:
-    file: ${PREVIEW_PASSWORD_FILE:?Set PREVIEW_PASSWORD_FILE}
+    file: ${PREVIEW_PASSWORD_FILE:?}
+  probe:
+    file: ./preview.curl
+volumes:
+  data:
+  releases:
 networks:
+  private: {}
   gateway:
     external: true
-    name: ${GATEWAY_NETWORK:?Set GATEWAY_NETWORK}
+    name: ${GATEWAY_NETWORK:?}

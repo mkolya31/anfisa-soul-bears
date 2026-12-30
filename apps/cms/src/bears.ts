@@ -1,3 +1,4 @@
+import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import { changeAvailability } from './changeAvailability.ts';
 import { addDataAndFileToRequest, APIError, ValidationError } from 'payload';
@@ -126,7 +127,7 @@ export const bears: CollectionConfig = {
     afterChange: [
       async ({ doc, req }) => {
         if (doc._status === 'published' || req.context.unpublishBear)
-          await req.payload.jobs.queue({ task: 'publish', input: {}, req });
+          await queuePublication(req);
       },
     ],
   },
