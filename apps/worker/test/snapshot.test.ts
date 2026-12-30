@@ -3,6 +3,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { testEditor } from '@atelier/cms/testing';
+import { handleEndpoints } from 'payload';
 import sharp from 'sharp';
 import { snapshot } from '../src/snapshot.ts';
 
@@ -33,7 +34,7 @@ test('снимок содержит только опубликованные п
     collection: 'bears',
     data: {
       name: 'Тимофей',
-      availability: 'home',
+      availability: 'available',
       shortStory: 'Любит лес.',
       priceRub: 987654,
       photos: [portrait],
@@ -56,9 +57,45 @@ test('снимок содержит только опубликованные п
     data: { name: 'Черновик' },
   });
   const output = join(dir, 'public');
+  const credentials = {
+    email: 'editor@example.test',
+    password: crypto.randomUUID(),
+  };
+  await payload.create({ collection: 'users', data: credentials });
+  const { token } = await payload.login({
+    collection: 'users',
+    data: credentials,
+  });
+  const change = async (availability: string) => {
+    const response = await handleEndpoints({
+      config: payload.config,
+      request: new Request(
+        'http://localhost/api/bears/' + id + '/availability',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'JWT ' + token,
+          },
+          body: JSON.stringify({ availability }),
+        },
+      ),
+    });
+    assert.equal(response.status, 200, await response.text());
+    return (await snapshot(payload, output)).bears[0];
+  };
+  const reserved = await change('reserved');
+  assert.equal(reserved.availability, 'reserved');
+  assert.equal(reserved.priceRub, 987654);
+  assert.equal(reserved.shortStory, 'Любит лес.');
+  const sold = await change('home');
+  assert.equal(sold.availability, 'home');
   const result = await snapshot(payload, output);
   assert.equal(result.bears.length, 1);
   const bear = result.bears[0];
+  assert.equal(bear.availability, 'home');
+  assert.equal(bear.slug, reserved.slug);
+  assert.deepEqual(bear.photos, reserved.photos);
   assert.equal(bear.shortStory, 'Любит лес.');
   assert.ok(!('priceRub' in bear));
   assert.equal(
