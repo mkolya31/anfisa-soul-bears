@@ -1,21 +1,24 @@
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import { after } from 'node:test';
-import { getPayload } from 'payload';
+import { getPayload, type Payload } from 'payload';
 import sharp from 'sharp';
 
-export const testEditor = async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'atelier-'));
+export const testEditor = async (
+  publish?: (payload: Payload, id: number) => Promise<void>,
+) => {
+  const dir = await mkdtemp(join(process.cwd(), '.atelier-'));
   process.env.DATA_DIR = dir;
-  process.env.DATABASE_URL = 'file::memory:';
+  process.env.DATABASE_URL = pathToFileURL(join(dir, 'test.db')).href;
   process.env.PAYLOAD_SECRET = crypto.randomUUID();
-  const { default: config } = await import('../src/payload.config.ts');
-  const payload = await getPayload({ config });
+  const { editorConfig } = await import('../src/payload.config.ts');
+  const payload = await getPayload({ config: editorConfig(publish) });
   after(async () => {
     sharp.cache(false);
     await payload.destroy();
-    await rm(dir, { recursive: true, force: true });
+    payload.db.drizzle.$client.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 5 });
   });
   return { dir, payload };
 };

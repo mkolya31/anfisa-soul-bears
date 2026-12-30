@@ -1,3 +1,4 @@
+import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import { APIError } from 'payload';
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload';
@@ -40,7 +41,7 @@ export const bears: CollectionConfig = {
     afterChange: [
       async ({ doc, req }) => {
         if (doc._status === 'published')
-          await req.payload.jobs.queue({ task: 'publish', input: {}, req });
+          await queuePublication(req);
       },
     ],
   },

@@ -1,5 +1,9 @@
 **
 !package.json
+!nginx.conf
+!deploy
+!deploy/nginx.sh
+!deploy/access.conf
 !pnpm-*.yaml
 !tsconfig.base.json
 !apps
