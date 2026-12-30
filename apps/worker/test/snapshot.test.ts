@@ -169,7 +169,7 @@ test('снимок содержит только опубликованные п
     draft: true,
     data: { slug: 'private' },
   });
-  const renamed = await snapshot(payload, output);
+  const renamed = await snapshot(payload, join(dir, crypto.randomUUID()));
   assert.equal(renamed.bears[0].slug, 'tim');
   assert.deepEqual(renamed.redirects, { timofey: 'tim', tima: 'tim' });
   for (const slug of ['timofey', 'tima', 'tim', 'private'])
@@ -183,7 +183,7 @@ test('снимок содержит только опубликованные п
     unpublishAllLocales: true,
     data: { _status: 'draft' },
   });
-  assert.deepEqual(await snapshot(payload, output), {
+  assert.deepEqual(await snapshot(payload, join(dir, crypto.randomUUID())), {
     bears: [],
     redirects: {},
     order: result.order,
@@ -199,9 +199,12 @@ test('снимок содержит только опубликованные п
     { name: 'ValidationError' },
   );
   await rename('new');
-  assert.deepEqual((await snapshot(payload, output)).redirects, {
-    timofey: 'new',
-    tima: 'new',
-    tim: 'new',
-  });
+  assert.deepEqual(
+    (await snapshot(payload, join(dir, crypto.randomUUID()))).redirects,
+    {
+      timofey: 'new',
+      tima: 'new',
+      tim: 'new',
+    },
+  );
 });
