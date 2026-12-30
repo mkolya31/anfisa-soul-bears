@@ -105,3 +105,20 @@ a {
     transform: rotate(-1deg);
   }
 }
+
+.contact {
+  margin-block: 1rem;
+}
+.contact p {
+  font: inherit;
+}
+.contact summary {
+  color: #983f2c;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.contact details p {
+  user-select: text;
+  white-space: pre-wrap;
+}

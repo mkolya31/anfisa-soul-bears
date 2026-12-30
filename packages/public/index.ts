@@ -22,3 +22,22 @@ export const availabilityLabels = {
   reserved: 'Забронирован',
   home: 'Уже дома',
 } satisfies Record<PublicBear['availability'], string>;
+
+export const contact = {
+  get username() {
+    const username = (
+      process.env.TELEGRAM_USERNAME || 'example_anfisa_test'
+    ).replace(/^@/, '');
+    if (!/^\w{5,32}$/.test(username))
+      throw new Error('Проверьте TELEGRAM_USERNAME');
+    return username;
+  },
+  get phone() {
+    const phone = process.env.CONTACT_PHONE || '+12025550100';
+    if (!/^\+[1-9]\d{7,14}$/.test(phone))
+      throw new Error('Проверьте CONTACT_PHONE');
+    return phone;
+  },
+  terms:
+    'Я подтвержу, свободен ли мишка, и мы обсудим оплату и доставку по России.',
+};

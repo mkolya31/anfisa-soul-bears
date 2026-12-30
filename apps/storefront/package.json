@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "tsx --test test/*.test.tsx",
     "typecheck": "tsc --noEmit",
     "build": "next build --webpack"
   },
