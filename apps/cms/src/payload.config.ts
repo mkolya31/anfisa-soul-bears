@@ -2,6 +2,7 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite';
 import { ru } from '@payloadcms/translations/languages/ru';
 import { join, resolve } from 'node:path';
 import { buildConfig, type Payload } from 'payload';
+import { order } from './order.ts';
 import { bears } from './bears.ts';
 
 const dataDir = resolve(process.env.DATA_DIR ?? '.data');
@@ -29,6 +30,7 @@ export const editorConfig = (publish?: (payload: Payload) => Promise<void>) =>
       busyTimeout: 5000,
     }),
     // Обработку изображений выполняет только Worker. Payload с sharp перекодирует WebP.
+    globals: [order],
     collections: [
       {
         slug: 'users',

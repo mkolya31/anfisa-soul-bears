@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/',
     ...catalog.bears.map(({ slug }) => '/bears/' + slug + '/'),
   ];
-  if ('order' in catalog && catalog.order) paths.push('/order/');
+  if (catalog.order) paths.push('/order/');
   return paths.map((path) => ({
     url: new URL(path, process.env.STOREFRONT_URL || 'http://localhost:8080')
       .href,

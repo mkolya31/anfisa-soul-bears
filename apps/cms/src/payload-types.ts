@@ -91,8 +91,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    order: Order;
+  };
+  globalsSelect: {
+    order: OrderSelect<false> | OrderSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -515,6 +519,57 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order".
+ */
+export interface Order {
+  id: number;
+  title: string;
+  greeting: string;
+  portrait: number | Media;
+  priceRub?: number | null;
+  duration?: string | null;
+  /**
+   * Заменяет срок у первой кнопки Telegram.
+   */
+  note?: string | null;
+  steps: {
+    title: string;
+    text: string;
+    photo?: (number | null) | Media;
+    id?: string | null;
+  }[];
+  invitation: string;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order_select".
+ */
+export interface OrderSelect<T extends boolean = true> {
+  title?: T;
+  greeting?: T;
+  portrait?: T;
+  priceRub?: T;
+  duration?: T;
+  note?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  invitation?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
