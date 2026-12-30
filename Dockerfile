@@ -11,6 +11,7 @@ RUN pnpm install --frozen-lockfile
 
 FROM dependencies AS base
 COPY tsconfig.base.json ./
+COPY packages/public packages/public
 COPY apps/cms apps/cms
 ENV NODE_ENV=production DATA_DIR=/data
 
@@ -19,7 +20,6 @@ RUN PAYLOAD_SECRET=build-only pnpm --filter @atelier/cms build
 CMD ["pnpm","--filter","@atelier/cms","start"]
 
 FROM base AS worker
-COPY packages/public packages/public
 COPY apps/worker apps/worker
 COPY apps/storefront apps/storefront
 CMD ["pnpm","--filter","@atelier/worker","start"]

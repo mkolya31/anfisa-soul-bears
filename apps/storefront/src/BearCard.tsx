@@ -1,11 +1,6 @@
-import type { PublicBear } from '@atelier/public';
+import { availabilityLabels, type PublicBear } from '@atelier/public';
 import Image from 'next/image';
 
-const labels = {
-  available: 'В наличии',
-  reserved: 'Забронирован',
-  home: 'Уже дома',
-};
 export const BearCard = ({
   bear,
   detail = false,
@@ -29,7 +24,8 @@ export const BearCard = ({
       <div className="note">
         <Heading>{bear.name}</Heading>
         <div className="facts">
-          {bear.heightCm} см · <strong>{labels[bear.availability]}</strong>
+          {bear.heightCm} см ·{' '}
+          <strong>{availabilityLabels[bear.availability]}</strong>
         </div>
         {bear.availability !== 'home' && (
           <div className="price">{bear.priceRub.toLocaleString('ru')} ₽</div>

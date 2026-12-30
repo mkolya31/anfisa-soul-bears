@@ -1,21 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { after, test } from 'node:test';
-import { getPayload, ValidationError } from 'payload';
+import { test } from 'node:test';
+import { ValidationError } from 'payload';
 import sharp from 'sharp';
+import { testEditor } from './fixture.ts';
 
-const dataDir = await mkdtemp(join(tmpdir(), 'atelier-'));
-process.env.DATA_DIR = dataDir;
-process.env.DATABASE_URL = 'file::memory:';
-process.env.PAYLOAD_SECRET = crypto.randomUUID();
-const { default: config } = await import('../src/payload.config.ts');
-const payload = await getPayload({ config });
-after(async () => {
-  await payload.destroy();
-  await rm(dataDir, { recursive: true, force: true });
-});
+const { payload } = await testEditor();
 
 test('мастерица возвращается к черновику без фото, витрина не обновляется', async () => {
   const { id } = await payload.create({
@@ -81,7 +70,7 @@ test('редактор отклоняет ссылку на отсутствую
   );
 });
 
-test('цена обязательна в наличии и при брони, мишку уже дома можно опубликовать без цены', async () => {
+const bearWithPhoto = async () => {
   const data = await sharp({
     create: { width: 40, height: 60, channels: 3, background: 'tan' },
   })
@@ -97,7 +86,7 @@ test('цена обязательна в наличии и при брони, м
       mimetype: 'image/png',
     },
   });
-  const bear = {
+  return {
     name: 'Лёва',
     photos: [photo.id],
     heightCm: 23,
@@ -106,6 +95,10 @@ test('цена обязательна в наличии и при брони, м
     materials: 'Мохер',
     shortStory: 'Любит мёд.',
   };
+};
+
+test('цена обязательна в наличии и при брони, мишку уже дома можно опубликовать без цены', async () => {
+  const bear = await bearWithPhoto();
   for (const availability of ['available', 'reserved'] as const) {
     await assert.rejects(
       payload.create({ collection: 'bears', data: { ...bear, availability } }),
@@ -119,10 +112,26 @@ test('цена обязательна в наличии и при брони, м
       },
     );
   }
-  const { id } = await payload.create({
+  const home = await payload.create({
     collection: 'bears',
     data: { ...bear, availability: 'home', _status: 'published' },
   });
+  assert.equal(home._status, 'published');
+});
+
+const publishBear = async () =>
+  payload.create({
+    collection: 'bears',
+    data: {
+      ...(await bearWithPhoto()),
+      availability: 'available',
+      priceRub: 12000,
+      _status: 'published',
+    },
+  });
+
+test('сохранение черновика не заменяет задание, повторная публикация с выборкой полей обновляет его', async () => {
+  const { id } = await publishBear();
   const pendingJobs = async () =>
     (await payload.find({ collection: 'payload-jobs' })).docs.map(
       (job) => job.id,
@@ -139,6 +148,32 @@ test('цена обязательна в наличии и при брони, м
   assert.equal(
     (await payload.findByID({ collection: 'bears', id })).shortStory,
     'Любит мёд.',
+  );
+  await payload.update({
+    collection: 'bears',
+    id,
+    select: { name: true },
+    data: { _status: 'published', shortStory: 'Новая история' },
+  });
+  const next = await pendingJobs();
+  assert.equal(next.length, 1);
+  assert.notDeepEqual(next, publication);
+});
+
+test('редактор отклоняет снятие с публикации, пока оно не поддерживается витриной', async () => {
+  const { id } = await publishBear();
+  await assert.rejects(
+    payload.update({
+      collection: 'bears',
+      id,
+      unpublishAllLocales: true,
+      data: { _status: 'draft' },
+    }),
+    { status: 403 },
+  );
+  assert.equal(
+    (await payload.findByID({ collection: 'bears', id }))._status,
+    'published',
   );
 });
 

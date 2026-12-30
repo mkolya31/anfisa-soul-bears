@@ -1,24 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { getPayload } from 'payload';
+import { testEditor } from '@atelier/cms/testing';
 import sharp from 'sharp';
 import { snapshot } from '../src/snapshot.ts';
 
-test('снимок содержит только опубликованные поля и производные фото, цена уже дома остаётся в CMS', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'snapshot-'));
-  process.env.DATA_DIR = dir;
-  process.env.DATABASE_URL = 'file::memory:';
-  process.env.PAYLOAD_SECRET = crypto.randomUUID();
-  const { default: config } = await import('@atelier/cms');
-  const payload = await getPayload({ config });
-  t.after(async () => {
-    sharp.cache(false);
-    await payload.destroy();
-    await rm(dir, { recursive: true, force: true });
-  });
+test('снимок содержит только опубликованные поля и производные фото, цена уже дома остаётся в CMS', async () => {
+  const { dir, payload } = await testEditor();
   const upload = async (color: string) => {
     const data = await sharp({
       create: { width: 50, height: 50, channels: 3, background: color },

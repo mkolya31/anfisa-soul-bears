@@ -6,11 +6,12 @@ import { basename, join } from 'node:path';
 import type { Payload } from 'payload';
 import sharp from 'sharp';
 
+type PhotoPaths = { originals: string; output: string };
+
 const renderPhoto = async (
   media: Media | number,
   name: string,
-  originals: string,
-  output: string,
+  { originals, output }: PhotoPaths,
 ): Promise<Photo> => {
   if (
     typeof media === 'number' ||
@@ -40,8 +41,7 @@ const renderPhoto = async (
 
 const publicBear = async (
   bear: Bear,
-  originals: string,
-  output: string,
+  paths: PhotoPaths,
 ): Promise<PublicBear> => {
   const {
     id,
@@ -55,7 +55,7 @@ const publicBear = async (
   } = bear;
   const photos: Photo[] = [];
   for (const photo of bear.photos)
-    photos.push(await renderPhoto(photo, name, originals, output));
+    photos.push(await renderPhoto(photo, name, paths));
   if (!photos.length) throw new Error('Нет портрета для мишки ' + name);
   const card = {
     id,
@@ -90,6 +90,6 @@ export const snapshot = async (
   });
   const bears: PublicBear[] = [];
   for (const bear of docs)
-    bears.push(await publicBear(bear, originals, output));
+    bears.push(await publicBear(bear, { originals, output }));
   return { bears };
 };

@@ -16,3 +16,9 @@ export type PublicBear = {
 );
 
 export type Snapshot = { bears: PublicBear[] };
+
+export const availabilityLabels = {
+  available: 'В наличии',
+  reserved: 'Забронирован',
+  home: 'Уже дома',
+} satisfies Record<PublicBear['availability'], string>;

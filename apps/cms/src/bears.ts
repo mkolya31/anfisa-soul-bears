@@ -1,3 +1,5 @@
+import { availabilityLabels } from '@atelier/public';
+import { APIError } from 'payload';
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload';
 
 const filled = (value?: string | null) =>
@@ -16,11 +18,25 @@ export const bears: CollectionConfig = {
   labels: { singular: 'Мишка', plural: 'Мишки' },
   admin: {
     useAsTitle: 'name',
+    components: { edit: { UnpublishButton: '/HideUnpublish.tsx' } },
     defaultColumns: ['name', 'availability', '_status'],
   },
   versions: { drafts: true },
+  forceSelect: { _status: true },
   access: { delete: () => false },
   hooks: {
+    beforeOperation: [
+      ({ operation, args }) => {
+        // Until #19 can retire static files, never report a successful unpublish.
+        if (
+          operation === 'update' &&
+          (args.unpublishAllLocales ||
+            (!args.draft && args.data?._status === 'draft'))
+        ) {
+          throw new APIError('Снятие с публикации пока недоступно', 403);
+        }
+      },
+    ],
     afterChange: [
       async ({ doc, req }) => {
         if (doc._status === 'published')
@@ -105,11 +121,10 @@ export const bears: CollectionConfig = {
       type: 'select',
       required: true,
       label: 'Доступность',
-      options: [
-        { label: 'В наличии', value: 'available' },
-        { label: 'Забронирован', value: 'reserved' },
-        { label: 'Уже дома', value: 'home' },
-      ],
+      options: Object.entries(availabilityLabels).map(([value, label]) => ({
+        value,
+        label,
+      })),
     },
     { name: 'priceRub', type: 'number', label: 'Цена, ₽', validate: price },
   ],

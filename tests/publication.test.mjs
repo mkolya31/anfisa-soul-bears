@@ -67,11 +67,12 @@ const save = async (cms, auth, path, data) => {
 
 const upload = async (cms, auth) => {
   const form = new FormData();
-  const png = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAQUlEQVR4nO3XwQkAUQxCwfSP5ViJFf0q9rAwkHMOwejz1nw0Z3UdJBQyL1MeEqY6KRPZOLBQ9BQ4OXxdheN+WZMevAW06CYhSy8AAAAASUVORK5CYII=',
+  // Снимок 30 × 40 с XMP, чтобы обнаружить перекодирование оригинала.
+  const webp = Buffer.from(
+    'UklGRnoAAABXRUJQVlA4WAoAAAAEAAAAHQAAJwAAVlA4IDoAAABwAwCdASoeACgAPm02l0ikIyIhJWgAgA2JZwDQvoAAMavheAAA/vCQo/43m81rW/yKRYvYRGteAAAAWE1QIBoAAAA8eG1wbWV0YT5wcml2YXRlPC94bXBtZXRhPg==',
     'base64',
   );
-  form.append('file', new Blob([png], { type: 'image/png' }), 'private.png');
+  form.append('file', new Blob([webp], { type: 'image/webp' }), 'private.webp');
   const response = await fetch(cms + '/api/media', {
     method: 'POST',
     headers: auth,
@@ -79,7 +80,7 @@ const upload = async (cms, auth) => {
   });
   const result = await response.json();
   assert.ok(response.ok, JSON.stringify(result));
-  return { photo: result.doc, png };
+  return { photo: result.doc, webp };
 };
 
 const denied = async (url, method = 'GET') => {
@@ -101,7 +102,7 @@ test('черновик → публикация → nginx без CMS → пер�
       name: 'Лёва',
       _status: 'draft',
     });
-    const { photo, png } = await upload(cms, auth);
+    const { photo, webp } = await upload(cms, auth);
     const original = '/api/media/file/' + photo.filename;
     for (const path of [
       '/api/users',
@@ -148,7 +149,7 @@ test('черновик → публикация → nginx без CMS → пер�
         '987654₽',
       ])
         assert.ok(text.includes(value), value);
-      assert.doesNotMatch(page, /\/api\/|private\.png|localhost:3000/);
+      assert.doesNotMatch(page, /\/api\/|private\.webp|localhost:3000/);
     }
     const portrait = detail.match(/src="(\/photos\/[^"]+\.webp)"/)?.[1];
     assert.ok(portrait && html.includes(portrait));
@@ -184,7 +185,7 @@ test('черновик → публикация → nginx без CMS → пер�
     const bytes = await (
       await fetch(nextCms + original, { headers })
     ).arrayBuffer();
-    assert.deepEqual(Buffer.from(bytes), png);
+    assert.deepEqual(Buffer.from(bytes), webp);
   } catch (error) {
     t.diagnostic(compose('logs', '--tail', '30').slice(-4500));
     throw error;

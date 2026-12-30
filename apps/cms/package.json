@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/payload.config.ts",
+    "./testing": "./test/fixture.ts",
     "./types": "./src/payload-types.ts"
   },
   "scripts": {
@@ -16,6 +17,7 @@
     "init": "tsx src/init.ts"
   },
   "dependencies": {
+    "@atelier/public": "workspace:*",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",

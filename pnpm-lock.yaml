@@ -38,6 +38,9 @@ importers:
 
   apps/cms:
     dependencies:
+      '@atelier/public':
+        specifier: workspace:*
+        version: link:../../packages/public
       '@payloadcms/db-sqlite':
         specifier: 3.97.0
         version: 3.97.0(payload@3.97.0(graphql@16.16.0)(supports-color@7.2.0)(typescript@5.9.3))(supports-color@7.2.0)
