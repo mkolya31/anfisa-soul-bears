@@ -1,4 +1,5 @@
 import { availabilityLabels, type PublicBear } from '@atelier/public';
+import { Purchase } from './Purchase';
 import Image from 'next/image';
 
 export const BearCard = ({
@@ -29,6 +30,9 @@ export const BearCard = ({
         </div>
         {bear.availability !== 'home' && (
           <div className="price">{bear.priceRub.toLocaleString('ru')} ₽</div>
+        )}
+        {detail && bear.availability === 'available' && (
+          <Purchase name={bear.name} path={path} />
         )}
         <p>{bear.shortStory}</p>
         {detail && (
