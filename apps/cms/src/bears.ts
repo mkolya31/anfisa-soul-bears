@@ -1,5 +1,6 @@
 import { availabilityLabels } from '@atelier/public';
-import { APIError } from 'payload';
+import { changeAvailability } from './changeAvailability.ts';
+import { addDataAndFileToRequest, APIError } from 'payload';
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload';
 
 const filled = (value?: string | null) =>
@@ -24,6 +25,20 @@ export const bears: CollectionConfig = {
   versions: { drafts: true },
   forceSelect: { _status: true },
   access: { delete: () => false },
+  endpoints: [
+    {
+      path: '/:id/availability',
+      method: 'post',
+      handler: async (req) => {
+        const id = Number(req.routeParams?.id);
+        if (!Number.isSafeInteger(id) || id < 1)
+          throw new APIError('Укажите номер мишки', 400);
+        await addDataAndFileToRequest(req);
+        await changeAvailability(req, id, req.data?.availability);
+        return Response.json({ availability: req.data?.availability });
+      },
+    },
+  ],
   hooks: {
     beforeOperation: [
       ({ operation, args }) => {
@@ -35,6 +50,21 @@ export const bears: CollectionConfig = {
         ) {
           throw new APIError('Снятие с публикации пока недоступно', 403);
         }
+      },
+    ],
+    beforeChange: [
+      async ({ operation, originalDoc, data, req }) => {
+        if (operation !== 'update') return;
+        const published = await req.payload.findByID({
+          collection: 'bears',
+          id: originalDoc.id,
+          req,
+          depth: 0,
+          select: { availability: true, _status: true },
+        });
+        // Открытая до бронирования форма может прислать старую доступность.
+        if (published._status === 'published')
+          data.availability = published.availability;
       },
     ],
     afterChange: [
@@ -121,6 +151,11 @@ export const bears: CollectionConfig = {
       type: 'select',
       required: true,
       label: 'Доступность',
+      admin: {
+        components: { Cell: '/AvailabilityCell.tsx' },
+        description:
+          'После первой публикации меняйте доступность в списке «Мишки».',
+      },
       options: Object.entries(availabilityLabels).map(([value, label]) => ({
         value,
         label,

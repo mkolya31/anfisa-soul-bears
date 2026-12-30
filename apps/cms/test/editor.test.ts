@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ValidationError } from 'payload';
+import { changeAvailability } from '../src/changeAvailability.ts';
+import { createLocalReq, ValidationError } from 'payload';
 import sharp from 'sharp';
 import { testEditor } from './fixture.ts';
 
 const { payload } = await testEditor();
+const user = await payload.create({
+  collection: 'users',
+  data: { email: 'editor@example.test', password: crypto.randomUUID() },
+});
 
 test('мастерица возвращается к черновику без фото, витрина не обновляется', async () => {
   const { id } = await payload.create({
@@ -130,12 +135,12 @@ const publishBear = async () =>
     },
   });
 
+const pendingJobs = async () =>
+  (await payload.find({ collection: 'payload-jobs' })).docs.map(
+    (job) => job.id,
+  );
 test('сохранение черновика не заменяет задание, повторная публикация с выборкой полей обновляет его', async () => {
   const { id } = await publishBear();
-  const pendingJobs = async () =>
-    (await payload.find({ collection: 'payload-jobs' })).docs.map(
-      (job) => job.id,
-    );
   const publication = await pendingJobs();
   assert.equal(publication.length, 1);
   await payload.update({
@@ -203,10 +208,6 @@ test('гости не читают коллекции и версии, реги�
 });
 
 test('у мастерицы одна учётная запись', async () => {
-  const user = await payload.create({
-    collection: 'users',
-    data: { email: 'editor@example.test', password: crypto.randomUUID() },
-  });
   await assert.rejects(
     payload.create({
       collection: 'users',
@@ -215,5 +216,99 @@ test('у мастерицы одна учётная запись', async () => {
       data: { email: 'another@example.test', password: crypto.randomUUID() },
     }),
     { status: 403 },
+  );
+});
+
+test('бронь меняет только доступность, публикация старого черновика сохраняет бронь', async () => {
+  const { id } = await publishBear();
+  const req = await createLocalReq({ user }, payload);
+  const photos = (await bearWithPhoto()).photos;
+  await payload.update({
+    collection: 'bears',
+    id,
+    draft: true,
+    data: { photos, shortStory: 'Черновик', priceRub: 15000 },
+  });
+  const read = (draft: boolean) =>
+    payload.findByID({ collection: 'bears', id, depth: 0, draft });
+  const original = await read(false);
+  const previous = await pendingJobs();
+  await changeAvailability(req, id, 'reserved');
+  assert.notDeepEqual(await pendingJobs(), previous);
+  const published = await read(false);
+  assert.equal(published.availability, 'reserved');
+  assert.deepEqual(published.photos, original.photos);
+  assert.equal(published.shortStory, original.shortStory);
+  const draft = await read(true);
+  assert.equal(draft.availability, 'reserved');
+  assert.equal(draft.shortStory, 'Черновик');
+  assert.deepEqual(draft.photos, photos);
+  assert.equal(draft.priceRub, 15000);
+  await payload.update({
+    collection: 'bears',
+    id,
+    data: {
+      photos,
+      shortStory: 'Черновик',
+      priceRub: 15000,
+      availability: 'available',
+      _status: 'published',
+    },
+  });
+  assert.equal((await read(false)).availability, 'reserved');
+});
+
+test('без цены нельзя вернуть мишку в наличие или поставить бронь', async () => {
+  const { id } = await payload.create({
+    collection: 'bears',
+    data: {
+      ...(await bearWithPhoto()),
+      availability: 'home',
+      _status: 'published',
+    },
+  });
+  const req = await createLocalReq({ user }, payload);
+  for (const status of ['available', 'reserved'])
+    await assert.rejects(changeAvailability(req, id, status), /Укажите цену/);
+  assert.equal(
+    (await payload.findByID({ collection: 'bears', id })).availability,
+    'home',
+  );
+});
+
+test('только мастерица меняет доступность опубликованной работы', async () => {
+  const { id } = await publishBear();
+  await assert.rejects(
+    changeAvailability(await createLocalReq({}, payload), id, 'home'),
+    { status: 403 },
+  );
+  const req = await createLocalReq({ user }, payload);
+  await assert.rejects(changeAvailability(req, id, 'other'), { status: 400 });
+  const draft = await payload.create({
+    collection: 'bears',
+    draft: true,
+    data: { name: 'Малыш' },
+  });
+  await assert.rejects(changeAvailability(req, draft.id, 'home'), {
+    status: 400,
+  });
+  await changeAvailability(req, id, 'reserved');
+  await changeAvailability(req, id, 'available');
+  assert.equal(
+    (await payload.findByID({ collection: 'bears', id })).availability,
+    'available',
+  );
+  await changeAvailability(req, id, 'home');
+  const sold = await payload.findByID({ collection: 'bears', id });
+  assert.equal(sold.availability, 'home');
+  assert.equal(sold.priceRub, 12000);
+  await payload.update({
+    collection: 'bears',
+    id,
+    data: { ...sold, availability: 'available', shortStory: 'Уже дома.' },
+  });
+  assert.equal(
+    (await payload.findByID({ collection: 'bears', id })).availability,
+    'home',
   );
 });
