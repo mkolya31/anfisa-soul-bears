@@ -31,6 +31,12 @@ export const BearCard = ({
         {bear.availability !== 'home' && (
           <div className="price">{bear.priceRub.toLocaleString('ru')} ₽</div>
         )}
+        {bear.availability === 'reserved' && (
+          <p>
+            Этот мишка уже забронирован. Возможно, вам приглянется кто-то ещё из
+            моей мастерской
+          </p>
+        )}
         {detail && bear.availability === 'available' && (
           <Purchase name={bear.name} path={path} />
         )}
