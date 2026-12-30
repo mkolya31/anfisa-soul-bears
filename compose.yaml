@@ -1,0 +1,49 @@
+x-payload: &payload
+  PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET in .env}
+
+services:
+  init:
+    build:
+      context: .
+      target: base
+    command: ['pnpm', '--filter', '@atelier/cms', 'run', 'init']
+    environment:
+      <<: *payload
+      EDITOR_EMAIL: ${EDITOR_EMAIL:-anfisa@example.test}
+      EDITOR_PASSWORD: ${EDITOR_PASSWORD:?Set EDITOR_PASSWORD in .env}
+    volumes:
+      - data:/data
+  cms:
+    build:
+      context: .
+      target: cms
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment: *payload
+    ports:
+      - '127.0.0.1:${CMS_PORT:-3000}:3000'
+    volumes:
+      - data:/data
+  worker:
+    build:
+      context: .
+      target: worker
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment: *payload
+    volumes:
+      - data:/data
+      - releases:/releases
+  nginx:
+    image: nginx:1.29-alpine
+    ports:
+      - '127.0.0.1:${STOREFRONT_PORT:-8080}:80'
+    volumes:
+      - releases:/releases:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  data:
+  releases:

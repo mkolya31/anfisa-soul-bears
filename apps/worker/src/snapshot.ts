@@ -1,0 +1,95 @@
+import type { Bear, Media } from '@atelier/cms/types';
+import type { Photo, PublicBear, Snapshot } from '@atelier/public';
+import { createHash } from 'node:crypto';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import type { Payload } from 'payload';
+import sharp from 'sharp';
+
+const renderPhoto = async (
+  media: Media | number,
+  name: string,
+  originals: string,
+  output: string,
+): Promise<Photo> => {
+  if (
+    typeof media === 'number' ||
+    !media.filename ||
+    basename(media.filename) !== media.filename
+  )
+    throw new Error('Нет оригинала фото для мишки ' + name);
+  const { data, info } = await sharp(join(originals, media.filename))
+    .rotate()
+    .resize({
+      width: 1800,
+      height: 1800,
+      fit: 'inside',
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 87 })
+    .toBuffer({ resolveWithObject: true });
+  const file = createHash('sha256').update(data).digest('hex') + '.webp';
+  await writeFile(join(output, file), data);
+  return {
+    src: '/photos/' + file,
+    alt: media.alt?.trim() || 'Мишка Тедди ' + name,
+    width: info.width,
+    height: info.height,
+  };
+};
+
+const publicBear = async (
+  bear: Bear,
+  originals: string,
+  output: string,
+): Promise<PublicBear> => {
+  const {
+    id,
+    name,
+    birthYear,
+    heightCm,
+    materials,
+    shortStory,
+    availability,
+    priceRub,
+  } = bear;
+  const photos: Photo[] = [];
+  for (const photo of bear.photos)
+    photos.push(await renderPhoto(photo, name, originals, output));
+  if (!photos.length) throw new Error('Нет портрета для мишки ' + name);
+  const card = {
+    id,
+    slug: String(id),
+    name,
+    birthYear,
+    birthMonth: Number(bear.birthMonth),
+    heightCm,
+    materials,
+    shortStory,
+    photos,
+  };
+  if (availability === 'home') return { ...card, availability };
+  if (!priceRub) throw new Error('Не указана цена для мишки ' + name);
+  return { ...card, availability, priceRub };
+};
+
+export const snapshot = async (
+  payload: Payload,
+  publicDir: string,
+): Promise<Snapshot> => {
+  const output = join(publicDir, 'photos');
+  await mkdir(output, { recursive: true });
+  const originals = payload.collections.media.config.upload.staticDir;
+  if (!originals) throw new Error('Не задан путь к оригиналам');
+  const { docs } = await payload.find({
+    collection: 'bears',
+    draft: false,
+    depth: 1,
+    pagination: false,
+    where: { _status: { equals: 'published' } },
+  });
+  const bears: PublicBear[] = [];
+  for (const bear of docs)
+    bears.push(await publicBear(bear, originals, output));
+  return { bears };
+};
