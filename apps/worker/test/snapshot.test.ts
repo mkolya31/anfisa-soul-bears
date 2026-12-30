@@ -198,6 +198,14 @@ test('снимок содержит только опубликованные п
     payload.create({ collection: 'bears', draft: true, data: { slug: 'tim' } }),
     { name: 'ValidationError' },
   );
+  await rename('tim');
+  assert.deepEqual(
+    (await snapshot(payload, join(dir, crypto.randomUUID()))).redirects,
+    {
+      timofey: 'tim',
+      tima: 'tim',
+    },
+  );
   await rename('new');
   assert.deepEqual(
     (await snapshot(payload, join(dir, crypto.randomUUID()))).redirects,

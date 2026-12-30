@@ -106,18 +106,14 @@ export const bears: CollectionConfig = {
           },
         });
         const previous = published.slug || String(published.id);
-        data.previousSlugs = published.previousSlugs ?? [];
-        if (
-          (data._status === 'published' || req.context.unpublishBear) &&
-          data.slug !== previous &&
-          published._status === 'published'
-        ) {
-          data.previousSlugs = [
-            ...data.previousSlugs.filter(
-              (item: { slug: string }) => item.slug !== data.slug,
-            ),
-            { slug: previous },
-          ];
+        const history = published.previousSlugs ?? [];
+        data.previousSlugs = history;
+        if (data._status === 'published' || req.context.unpublishBear) {
+          data.previousSlugs = history.filter(
+            (item) => item.slug !== data.slug,
+          );
+          if (data.slug !== previous && published._status === 'published')
+            data.previousSlugs.push({ slug: previous });
         }
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')
