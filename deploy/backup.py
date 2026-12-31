@@ -43,9 +43,13 @@ def validate(archive, report=False):
             if report:
                 for member in sorted(tar.getmembers(), key=lambda item: item.name):
                     if member.isfile() and member.name.startswith("./media/"):
-                        print(member.name, hashlib.file_digest(tar.extractfile(member), "sha256").hexdigest())
-                for table in ("bears", "_bears_v", "media", "payload_jobs", "payload_migrations"):
-                    rows = connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+                        with tar.extractfile(member) as photo:
+                            print(member.name, hashlib.file_digest(photo, "sha256").hexdigest())
+                tables = connection.execute(
+                    "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name")
+                for table, in tables:
+                    quoted = '"' + table.replace('"', '""') + '"'
+                    rows = connection.execute(f"SELECT * FROM {quoted} ORDER BY rowid").fetchall()
                     print(table, len(rows), hashlib.sha256(repr(rows).encode()).hexdigest())
             jobs = connection.execute(
                 "SELECT id, task_slug, processing, has_error, completed_at "

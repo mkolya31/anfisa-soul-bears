@@ -120,8 +120,8 @@ export const checkRecovery = async ({
   try {
     assert.notEqual(replica, project);
     assert.equal(backup(replica, 'inspect'), before);
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- Docker CLI из окружения разработчика
     const previous = (...args) =>
+      // eslint-disable-next-line sonarjs/no-os-command-from-path -- Docker CLI из окружения разработчика
       execFileSync('docker', ['compose', '-p', replica, ...args], {
         env: { ...env, RECOVERY_IMAGE: process.env.RECOVERY_PREVIOUS },
       });
