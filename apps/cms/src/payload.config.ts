@@ -38,6 +38,8 @@ export const editorConfig = (
       },
       autoIncrement: true,
       busyTimeout: 5000,
+      // CMS читает сессию редактора одновременно с записью задания Worker.
+      wal: process.env.NODE_ENV === 'production',
       transactionOptions: { behavior: 'immediate' },
     }),
     // Обработку изображений выполняет только Worker. Payload с sharp перекодирует WebP.
