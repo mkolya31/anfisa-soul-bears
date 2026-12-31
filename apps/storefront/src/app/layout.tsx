@@ -1,0 +1,22 @@
+import '@fontsource/lora/cyrillic-400.css';
+import '@fontsource/marck-script/cyrillic-400.css';
+import '@fontsource/manrope/cyrillic-500.css';
+import '@fontsource/manrope/latin-500.css';
+import './atelier.css';
+
+export const metadata = {
+  title: 'Авторские мишки Тедди — Anfisa Soul Bears',
+  description:
+    'Мишки Тедди ручной работы из мастерской Анфисы. Доставка по России.',
+};
+const Layout = ({ children }: { children: React.ReactNode }) => (
+  <html lang="ru">
+    <body>
+      <header>
+        <a href="/">Anfisa Soul Bears</a>
+      </header>
+      <main>{children}</main>
+    </body>
+  </html>
+);
+export default Layout;

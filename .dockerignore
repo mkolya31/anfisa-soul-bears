@@ -1,0 +1,16 @@
+**
+!package.json
+!pnpm-*.yaml
+!tsconfig.base.json
+!apps
+!apps/*/package.json
+!apps/*/tsconfig.json
+!apps/*/next.config.mjs
+!apps/*/src/**
+!packages
+!packages/public/*.ts
+!packages/public/*.json
+**/node_modules
+**/.next
+**/.data
+**/out

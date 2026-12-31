@@ -1,0 +1,11 @@
+node_modules/
+/prototype/atelier/local/
+.next/
+out/
+.env*
+!.env.example
+.data/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+apps/storefront/snapshot.json

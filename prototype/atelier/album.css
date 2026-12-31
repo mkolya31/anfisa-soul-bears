@@ -1,0 +1,443 @@
+@font-face {
+  font-family: Script;
+  src: url('fonts/marck-script-latin-400-normal.woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Script;
+  src: url('fonts/marck-script-cyrillic-400-normal.woff2');
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+@font-face {
+  font-family: Lora;
+  src: url('fonts/lora-latin-400-normal.woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Lora;
+  src: url('fonts/lora-cyrillic-400-normal.woff2');
+  font-display: swap;
+  unicode-range: U+0400-052F, U+2116;
+}
+.D {
+  --paper: #fff0dc;
+  --ink: #502312;
+  --accent: #983f2c;
+  --leaf: #4c572f;
+  --grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 174 174' xmlns='http://www.w3.org/2000/svg' width='174' height='174'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.71' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%2384562c' opacity='.17' filter='url(%23n)' d='M0 0h174v174H0z'/%3E%3C/svg%3E");
+  background-image: var(--grain);
+  padding-inline: 0;
+}
+.D header,
+.D main {
+  max-width: none;
+}
+.D header {
+  padding: 13px 7vw;
+}
+.D .brand {
+  gap: 12px;
+}
+.signature {
+  display: grid;
+  text-align: center;
+  font: 44px/0.98 Script;
+  letter-spacing: -0.035em;
+}
+.signature span {
+  font: 13px Lora;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+}
+.D nav {
+  font: 17px Lora;
+}
+.D h1,
+.D h2,
+.D h3,
+.D em {
+  font-family: Script;
+  letter-spacing: -0.035em;
+}
+.D p {
+  font-family: Lora;
+  font-size: clamp(17px, 1.43vw, 23px);
+  line-height: 1.52;
+}
+.D .cta {
+  border-radius: 9px;
+  background-image: var(--grain);
+  box-shadow:
+    0 3px 4px #61260720,
+    inset 0 0 0 4px var(--accent);
+  outline: 1px dashed #ffd6a992;
+  outline-offset: -5px;
+}
+.heart {
+  width: 0.53em;
+  vertical-align: 0.12em;
+  transform: rotate(8deg);
+}
+.desk {
+  background:
+    linear-gradient(#50251022, #39170440),
+    url('desk.png') center/cover;
+  padding: clamp(60px, 5.6vw, 100px) 0;
+}
+.spread {
+  max-width: 1170px;
+  width: 76%;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 47% 56%;
+  align-items: center;
+}
+.print,
+.D #gallery,
+.scraps .card {
+  position: relative;
+  padding: 3%;
+  background: var(--grain), #fff7e9;
+  box-shadow:
+    0 3px 6px #42160238,
+    1px 14px 24px #38150740;
+}
+.print {
+  transform: rotate(-5deg);
+  z-index: 1;
+}
+.print a {
+  display: block;
+  position: relative;
+}
+.print .heart {
+  position: absolute;
+  right: 5%;
+  bottom: 5%;
+  width: 12%;
+  color: var(--paper);
+}
+.print .pager {
+  justify-content: center;
+  margin: 8px 0 -6px;
+  gap: 21px;
+  font: 16px Lora;
+}
+.print .pager button {
+  border: 0;
+  height: 37px;
+}
+.print:before,
+.note:after,
+.D #gallery:before,
+.scraps .card:before {
+  content: '';
+  display: block;
+  position: absolute;
+  background: var(--grain), #c38e53b0;
+  left: 28%;
+  width: 40%;
+  height: 9%;
+  top: -4%;
+  transform: rotate(-4deg);
+  z-index: 2;
+  clip-path: polygon(
+    1% 0,
+    100% 3%,
+    99% 19%,
+    100% 40%,
+    98% 48%,
+    99% 60%,
+    98% 80%,
+    100% 99%,
+    0 100%,
+    1% 75%,
+    0 62%,
+    2% 53%,
+    0 28%,
+    2% 16%
+  );
+  pointer-events: none;
+}
+.note {
+  isolation: isolate;
+  position: relative;
+  transform: rotate(1deg) translateX(-5%);
+  filter: drop-shadow(0 8px 12px #37130250);
+  padding: 10% 7% 10% 15%;
+}
+.note:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    var(--grain),
+    radial-gradient(ellipse at 46% 41%, #fff4e5, #ffe7cd 78%, #ebc6a4);
+  z-index: -1;
+  clip-path: polygon(
+    1% 1%,
+    5% 0,
+    17% 0.7%,
+    22% 0.1%,
+    37% 0.6%,
+    42% 0%,
+    48% 0.6%,
+    67% 0,
+    72% 0.4%,
+    83% 0.2%,
+    86% 0.6%,
+    99% 0,
+    100% 1%,
+    99.6% 14%,
+    100% 21%,
+    99.4% 33%,
+    100% 52%,
+    99.7% 62%,
+    99.9% 74%,
+    99.4% 89%,
+    99.7% 98%,
+    98% 99.5%,
+    94% 99%,
+    82% 100%,
+    74% 99.6%,
+    70% 99.9%,
+    67% 99%,
+    52% 99.7%,
+    46% 99.4%,
+    24% 100%,
+    15% 99%,
+    2% 100%,
+    0 97%,
+    0.5% 78%,
+    0 72%,
+    0.3% 42%,
+    0 24%
+  );
+}
+.note:after {
+  left: auto;
+  right: -3%;
+  top: 0;
+  width: 24%;
+  height: 8%;
+  transform: rotate(24deg);
+}
+.note h1 {
+  font-size: clamp(62px, 7.4vw, 110px);
+  margin: 20px 0 12px;
+}
+.note .eyebrow {
+  font: clamp(14px, 1.28vw, 20px) Lora;
+  text-transform: none;
+  letter-spacing: 0.01em;
+}
+.note .eyebrow:before {
+  display: none;
+}
+.note p {
+  max-width: 33ch;
+}
+.note .info {
+  font-size: clamp(14px, 1.28vw, 20px);
+  gap: 12px;
+}
+.note .info > * + * {
+  padding-left: 12px;
+}
+.companions,
+.D #about,
+.D .archive,
+.D .detail,
+.D .back {
+  width: min(86%, 1140px);
+  margin-inline: auto;
+}
+.companions {
+  padding: 65px 0 35px;
+}
+.companions h2 {
+  text-align: center;
+}
+.scraps {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+}
+.scraps .card {
+  width: min(30%, 360px);
+  padding: 13px 13px 24px;
+}
+.scraps .card:nth-child(odd) {
+  transform: rotate(-2deg);
+}
+.scraps .card:nth-child(even) {
+  transform: rotate(2deg);
+}
+.scraps .card .picture {
+  border-radius: 0;
+}
+.scraps .card h3 {
+  font-size: 40px;
+}
+.D #about .picture {
+  border-radius: 0;
+  border: 12px solid #fff8ef;
+  box-shadow: 0 5px 18px #411c0340;
+  transform: rotate(-4deg);
+}
+.D .back {
+  margin-block: 24px 36px;
+}
+.D .detail {
+  padding: 0;
+}
+.D #gallery {
+  padding: 12px;
+}
+.D .thumbs {
+  justify-content: center;
+}
+.D .thumbs button {
+  max-width: 62px;
+}
+@media (max-width: 1020px) {
+  .spread {
+    width: 87%;
+  }
+  .note {
+    padding: 10% 6% 10% 12%;
+  }
+  .note h1 {
+    font-size: 7.5vw;
+  }
+  .note .info {
+    gap: 7px;
+  }
+  .note .info > * + * {
+    padding-left: 7px;
+  }
+  .scraps .card {
+    width: 44%;
+  }
+}
+@media (max-width: 740px) {
+  .D header {
+    padding: 8px 3vw;
+    gap: 4px;
+  }
+  .D .signature {
+    font-size: 28px;
+  }
+  .D .signature span {
+    font-size: 9px;
+  }
+  .D .brand svg {
+    width: 34px;
+    height: 34px;
+  }
+  .D nav {
+    font-size: 13px;
+  }
+  .desk {
+    background-size: 100% 100%;
+    padding: 30px 0 36px;
+  }
+  .spread {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  .print {
+    width: min(73vw, 36dvh);
+    padding: 9px;
+    transform: rotate(-4deg);
+  }
+  .print .pager {
+    height: 30px;
+    font-size: 13px;
+    margin: 6px 0 0;
+  }
+  .note {
+    transform: rotate(1deg);
+    width: min(91vw, 455px);
+    text-align: center;
+    padding: 40px 6% 25px;
+    margin-top: -17px;
+  }
+  .note:after {
+    top: 7%;
+    width: 19%;
+    height: 7%;
+  }
+  .note .eyebrow {
+    font-size: 14px;
+  }
+  .note h1 {
+    font-size: clamp(46px, 14vw, 64px);
+    margin: 7px 0;
+  }
+  .note .info {
+    justify-content: center;
+    font-size: 14px;
+    gap: 10px;
+  }
+  .note .info > * + * {
+    padding-left: 10px;
+  }
+  .D .note p {
+    font-size: 16px;
+    margin: 12px auto 17px;
+    line-height: 1.4;
+  }
+  .D .cta {
+    font-size: 15px;
+    padding: 14px 27px;
+  }
+  .companions {
+    padding-top: 36px;
+  }
+  .scraps .card {
+    width: min(90%, 335px);
+  }
+  .scraps .card .info {
+    display: flex;
+    gap: 6px;
+  }
+  .scraps .card .info .state {
+    padding: 0;
+  }
+  .D .back {
+    margin: 12px auto 22px;
+  }
+  .D #gallery {
+    width: min(100%, 38dvh);
+    padding: 9px;
+  }
+  .D .thumbs {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 16px;
+  }
+  .D .enlarge > span:last-child {
+    right: 6px;
+    bottom: 6px;
+  }
+  .D .details h1 {
+    font-size: 53px;
+  }
+  .D .details p {
+    font-size: 16px;
+  }
+  .D .details .cta {
+    padding-inline: 18px;
+  }
+  .D .detail {
+    gap: 18px;
+  }
+  .D dialog p {
+    font-size: 15px !important;
+  }
+}

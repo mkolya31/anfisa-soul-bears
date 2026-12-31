@@ -1,0 +1,32 @@
+{
+  "name": "@atelier/cms",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/payload.config.ts",
+    "./testing": "./test/fixture.ts",
+    "./types": "./src/payload-types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "build": "next build --webpack",
+    "start": "next start",
+    "dev": "next dev --webpack",
+    "payload": "payload",
+    "init": "tsx src/init.ts"
+  },
+  "dependencies": {
+    "@atelier/public": "workspace:*",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@payloadcms/db-sqlite": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
+    "@payloadcms/translations": "3.97.0",
+    "graphql": "^16.11.0",
+    "payload": "3.97.0",
+    "sharp": "^0.34.5"
+  }
+}
