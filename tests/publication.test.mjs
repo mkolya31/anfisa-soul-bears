@@ -6,11 +6,24 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const fetch = (url, options = {}) =>
-  globalThis.fetch(url, {
+const fetch = async (url, options = {}) => {
+  const response = await globalThis.fetch(url, {
     ...options,
     headers: { Connection: 'close', ...options.headers },
   });
+  const readJson = response.json.bind(response);
+  response.json = async () => {
+    try {
+      return await readJson();
+    } catch (cause) {
+      throw new Error(
+        `${options.method ?? 'GET'} ${url}: HTTP ${response.status}, ошибка чтения JSON`,
+        { cause },
+      );
+    }
+  };
+  return response;
+};
 
 const project = 'atelier-test-' + randomUUID();
 const credentials = { email: 'editor@example.test', password: randomUUID() };
