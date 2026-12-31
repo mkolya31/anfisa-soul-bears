@@ -78,8 +78,8 @@ const save = async (cms, auth, path, data) => {
     headers: { ...auth, 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
+  assert.ok(response.ok, response.status + ' ' + response.statusText);
   const result = await response.json();
-  assert.ok(response.ok, JSON.stringify(result));
   return result.doc;
 };
 
@@ -96,8 +96,8 @@ const upload = async (cms, auth) => {
     headers: auth,
     body: form,
   });
+  assert.ok(response.ok, response.status + ' ' + response.statusText);
   const result = await response.json();
-  assert.ok(response.ok, JSON.stringify(result));
   return { photo: result.doc, webp };
 };
 
@@ -288,7 +288,9 @@ test('черновик → публикация → nginx без CMS → пер�
       live: urlFor('nginx', '8080'),
     });
   } catch (error) {
-    t.diagnostic(compose('logs', '--tail', '30').slice(-4500));
+    t.diagnostic(
+      compose('logs', '--tail', '30', 'cms', 'worker').slice(-20000),
+    );
     throw error;
   }
 });

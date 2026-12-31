@@ -1,3 +1,4 @@
+import type { Bear } from './payload-types.ts';
 import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import { changeAvailability } from './changeAvailability.ts';
@@ -17,6 +18,19 @@ const checkConflict = (requested: unknown, free: string) => {
 const validateSlug = (slug: unknown) => {
   if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
     throw invalid('Используйте строчные латинские буквы, цифры и дефисы');
+};
+
+const updatedAddresses = (
+  published: Pick<Bear, 'id' | 'slug' | 'previousSlugs' | '_status'>,
+  slug: Bear['slug'],
+) => {
+  const previous = published.slug || String(published.id);
+  const history = (published.previousSlugs ?? []).filter(
+    (item) => item.slug !== slug,
+  );
+  if (slug !== previous && published._status === 'published')
+    history.push({ slug: previous });
+  return history;
 };
 
 const filled = (value?: string | null) =>
@@ -118,16 +132,10 @@ export const bears: CollectionConfig = {
           (published._status === 'published'
             ? published.createdAt
             : firstPublication);
-        const previous = published.slug || String(published.id);
-        const history = published.previousSlugs ?? [];
-        data.previousSlugs = history;
-        if (data._status === 'published' || req.context.unpublishBear) {
-          data.previousSlugs = history.filter(
-            (item) => item.slug !== data.slug,
-          );
-          if (data.slug !== previous && published._status === 'published')
-            data.previousSlugs.push({ slug: previous });
-        }
+        data.previousSlugs =
+          data._status === 'published' || req.context.unpublishBear
+            ? updatedAddresses(published, data.slug)
+            : (published.previousSlugs ?? []);
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')
           data.availability = published.availability;
