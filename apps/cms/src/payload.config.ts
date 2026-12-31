@@ -2,15 +2,26 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite';
 import { ru } from '@payloadcms/translations/languages/ru';
 import { join, resolve } from 'node:path';
 import { buildConfig, type Payload } from 'payload';
+import { home, about, information } from './workshop.ts';
+import { queuePublication } from './queuePublication.ts';
+import { publication } from './publication.ts';
+import { order } from './order.ts';
 import { bears } from './bears.ts';
 
 const dataDir = resolve(process.env.DATA_DIR ?? '.data');
 
-export const editorConfig = (publish?: (payload: Payload) => Promise<void>) =>
+export const editorConfig = (
+  publish?: (payload: Payload, id: number) => Promise<void>,
+) =>
   buildConfig({
+    serverURL: process.env.CMS_URL ?? '',
     secret: process.env.PAYLOAD_SECRET ?? '',
     admin: {
       user: 'users',
+      components: {
+        beforeDashboard: ['/PublicationStatus.tsx'],
+        beforeNavLinks: ['/PublicationStatus.tsx'],
+      },
       importMap: {
         baseDir: resolve('src'),
         importMapFile: resolve('src/app/admin/importMap.js'),
@@ -27,8 +38,12 @@ export const editorConfig = (publish?: (payload: Payload) => Promise<void>) =>
       },
       autoIncrement: true,
       busyTimeout: 5000,
+      // CMS читает сессию редактора одновременно с записью задания Worker.
+      wal: process.env.NODE_ENV === 'production',
+      transactionOptions: { behavior: 'immediate' },
     }),
     // Обработку изображений выполняет только Worker. Payload с sharp перекодирует WebP.
+    globals: [home, about, information, order],
     collections: [
       {
         slug: 'users',
@@ -39,7 +54,14 @@ export const editorConfig = (publish?: (payload: Payload) => Promise<void>) =>
       {
         slug: 'media',
         labels: { singular: 'Фотография', plural: 'Медиатека' },
-        access: { update: () => false, delete: () => false },
+        access: { delete: () => false },
+        hooks: {
+          afterChange: [
+            async ({ operation, req }) => {
+              if (operation === 'update') await queuePublication(req);
+            },
+          ],
+        },
         upload: {
           staticDir: join(dataDir, 'media'),
           mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
@@ -48,20 +70,23 @@ export const editorConfig = (publish?: (payload: Payload) => Promise<void>) =>
       },
       bears,
     ],
+    endpoints: publication,
     jobs: {
-      access: { run: () => false },
+      deleteJobOnComplete: false,
+      access: { run: () => false, queue: () => false, cancel: () => false },
       enableConcurrencyControl: true,
       tasks: [
         {
           slug: 'publish',
+          retries: 1,
           concurrency: {
             key: () => 'storefront',
             exclusive: true,
             supersedes: true,
           },
-          handler: async ({ req }) => {
+          handler: async ({ req, job }) => {
             if (!publish) throw new Error('Публикацию выполняет только Worker');
-            await publish(req.payload);
+            await publish(req.payload, job.id);
             return { output: {} };
           },
         },
