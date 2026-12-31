@@ -5,6 +5,7 @@ export const checkAddresses = async ({
   login,
   urlFor,
   save,
+  fetch,
   waitFor,
   waitForPublication,
   nextCms,
@@ -13,10 +14,8 @@ export const checkAddresses = async ({
   path,
   live,
 }) => {
-  const status = async () => {
-    const response = await fetch(nextCms + '/api/publication', {
-      headers: { ...headers, Connection: 'close' },
-    });
+  const status = async (cms = nextCms, auth = headers) => {
+    const response = await fetch(cms + '/api/publication', { headers: auth });
     return (await response.json()).state;
   };
   const publish = async (data) => {
@@ -53,6 +52,7 @@ export const checkAddresses = async ({
   const restarted = urlFor('cms', '3000');
   const session = await login(restarted);
   await save(restarted, session, '/' + id, { _status: 'draft' });
+  await waitForPublication(() => status(restarted, session), 'success');
   await waitFor(
     live + '/sitemap.xml',
     /<loc>https:\/\/example.test\/<\/loc>\s*<\/url>\s*<\/urlset>/,

@@ -288,6 +288,7 @@ test('черновик → публикация → nginx без CMS → пер�
     assert.deepEqual(Buffer.from(bytes), webp);
     if (process.env.TEST_RECOVERY) return;
     await checkAddresses({
+      fetch,
       compose,
       login,
       urlFor,
