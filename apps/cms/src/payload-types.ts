@@ -190,6 +190,13 @@ export interface Bear {
   id: number;
   firstPublishedAt?: string | null;
   name: string;
+  slug?: string | null;
+  previousSlugs?:
+    | {
+        slug: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Первая фотография станет портретом.
    */
@@ -436,6 +443,13 @@ export interface MediaSelect<T extends boolean = true> {
 export interface BearsSelect<T extends boolean = true> {
   firstPublishedAt?: T;
   name?: T;
+  slug?: T;
+  previousSlugs?:
+    | T
+    | {
+        slug?: T;
+        id?: T;
+      };
   photos?: T;
   birthMonth?: T;
   birthYear?: T;

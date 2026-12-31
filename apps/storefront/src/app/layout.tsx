@@ -6,6 +6,8 @@ import { catalog } from '../catalog';
 import './atelier.css';
 
 export const metadata = {
+  metadataBase: new URL(process.env.STOREFRONT_URL || 'http://localhost:8080'),
+  alternates: { canonical: '/' },
   title: 'Авторские мишки Тедди — Anfisa Soul Bears',
   description:
     'Мишки Тедди ручной работы из мастерской Анфисы. Доставка по России.',

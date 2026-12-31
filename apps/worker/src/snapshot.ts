@@ -59,7 +59,7 @@ const publicBear = async (
   if (!photos.length) throw new Error('Нет портрета для мишки ' + name);
   const card = {
     id,
-    slug: String(id),
+    slug: bear.slug || String(id),
     name,
     birthYear,
     birthMonth: Number(bear.birthMonth),
@@ -139,18 +139,28 @@ export const snapshot = async (
   });
   docs.sort(compareBears);
   const bears: PublicBear[] = [];
-  for (const bear of docs)
-    bears.push(await publicBear(bear, { originals, output }));
-  const album: Snapshot = { bears };
+  const redirects: Record<string, string> = {};
+  for (const bear of docs) {
+    const card = await publicBear(bear, { originals, output });
+    bears.push(card);
+    for (const previous of bear.previousSlugs ?? [])
+      redirects[previous.slug] = card.slug;
+  }
+  const order = await publicOrder(payload, { originals, output });
+  const album: Snapshot = { bears, redirects, order };
   await addWorkshop(payload, album, { originals, output });
+  return album;
+};
+
+const publicOrder = async (payload: Payload, paths: PhotoPaths) => {
   const order = await payload.findGlobal({
     slug: 'order',
     draft: false,
     depth: 1,
   });
-  if (order._status !== 'published') return album;
+  if (order._status !== 'published') return;
   const photo = (media: Media | number) =>
-    renderPhoto(media, 'на заказ', { originals, output });
+    renderPhoto(media, 'на заказ', paths);
   const steps = await Promise.all(
     order.steps.map(async (step) => ({
       title: step.title,
@@ -159,16 +169,13 @@ export const snapshot = async (
     })),
   );
   return {
-    ...album,
-    order: {
-      title: order.title,
-      greeting: order.greeting,
-      portrait: await photo(order.portrait),
-      priceRub: order.priceRub ?? undefined,
-      duration: order.duration?.trim() || undefined,
-      note: order.note?.trim() || undefined,
-      steps,
-      invitation: order.invitation,
-    },
+    title: order.title,
+    greeting: order.greeting,
+    portrait: await photo(order.portrait),
+    priceRub: order.priceRub ?? undefined,
+    duration: order.duration?.trim() || undefined,
+    note: order.note?.trim() || undefined,
+    steps,
+    invitation: order.invitation,
   };
 };

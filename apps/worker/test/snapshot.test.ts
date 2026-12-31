@@ -165,4 +165,70 @@ test('снимок содержит только опубликованные п
   assert.equal(meta.format, 'webp');
   assert.equal(meta.exif, undefined);
   assert.ok((await image.stats()).channels[1].mean > 100);
+  assert.equal(bear.slug, 'timofey');
+  const rename = (slug: string) =>
+    payload.update({
+      collection: 'bears',
+      id,
+      data: { slug, _status: 'published' },
+    });
+  await rename('tima');
+  await rename('tim');
+  await payload.update({
+    collection: 'bears',
+    id,
+    data: { shortStory: 'Новая история', _status: 'published' },
+  });
+  await payload.update({
+    collection: 'bears',
+    id,
+    draft: true,
+    data: { slug: 'private' },
+  });
+  const renamed = await snapshot(payload, join(dir, crypto.randomUUID()));
+  assert.equal(renamed.bears[0].slug, 'tim');
+  assert.deepEqual(renamed.redirects, { timofey: 'tim', tima: 'tim' });
+  for (const slug of ['timofey', 'tima', 'tim', 'private'])
+    await assert.rejects(
+      payload.create({ collection: 'bears', draft: true, data: { slug } }),
+      { name: 'ValidationError' },
+    );
+  await payload.update({
+    collection: 'bears',
+    id,
+    unpublishAllLocales: true,
+    data: { _status: 'draft' },
+  });
+  assert.deepEqual(await snapshot(payload, join(dir, crypto.randomUUID())), {
+    bears: [],
+    redirects: {},
+    order: result.order,
+  });
+  const saved = await payload.findByID({
+    collection: 'bears',
+    id,
+    draft: true,
+  });
+  assert.equal(saved.slug, 'private');
+  await assert.rejects(
+    payload.create({ collection: 'bears', draft: true, data: { slug: 'tim' } }),
+    { name: 'ValidationError' },
+  );
+  await rename('tim');
+  assert.deepEqual(
+    (await snapshot(payload, join(dir, crypto.randomUUID()))).redirects,
+    {
+      timofey: 'tim',
+      tima: 'tim',
+    },
+  );
+  await rename('new');
+  assert.deepEqual(
+    (await snapshot(payload, join(dir, crypto.randomUUID()))).redirects,
+    {
+      timofey: 'new',
+      tima: 'new',
+      tim: 'new',
+    },
+  );
 });

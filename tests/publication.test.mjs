@@ -1,3 +1,4 @@
+import { checkAddresses } from './addresses.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -19,6 +20,7 @@ const env = {
   PAYLOAD_SECRET: randomUUID(),
   CMS_PORT: '0',
   STOREFRONT_PORT: '0',
+  STOREFRONT_URL: 'https://example.test',
 };
 const compose = (...args) =>
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- Docker CLI из окружения разработчика
@@ -287,6 +289,19 @@ test('черновик → публикация → nginx без CMS → пер�
       await fetch(nextCms + original, { headers })
     ).arrayBuffer();
     assert.deepEqual(Buffer.from(bytes), webp);
+    await checkAddresses({
+      compose,
+      login,
+      urlFor,
+      save,
+      waitFor,
+      waitForPublication,
+      nextCms,
+      headers,
+      id,
+      path,
+      live: urlFor('nginx', '8080'),
+    });
   } catch (error) {
     t.diagnostic(compose('logs', '--tail', '30').slice(-4500));
     throw error;
