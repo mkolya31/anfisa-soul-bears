@@ -170,6 +170,49 @@ test('черновик → публикация → nginx без CMS → пер�
     assert.ok(portrait && html.includes(portrait));
     await denied(site + '/photos/' + photo.filename);
     await denied(cms + original);
+    if (process.env.TEST_RECOVERY) {
+      const draft = await save(cms, auth, '?draft=true', {
+        name: 'Черновик', _status: 'draft',
+      });
+      compose('stop', 'cms', 'worker');
+      const backup = (projectName, ...args) =>
+        execFileSync(process.env.PYTHON, ['deploy/backup.py', ...args], {
+          env: { ...env, COMPOSE_PROJECT_NAME: projectName },
+          encoding: 'utf8',
+        }).trim();
+      const key = backup(project, 'upgrade');
+      const replica = backup(project, 'restore', key);
+      const run = (...args) => compose('-p', replica, ...args);
+      const address = (name, port) => 'http://' + run('port', name, port).trim();
+      try {
+        assert.notEqual(replica, project);
+        assert.equal(backup(replica, 'inspect'), backup(project, 'inspect'));
+        run('up', '-d', '--no-deps', 'cms', 'nginx');
+        const restoredCms = address('cms', '3000');
+        const restoredSite = address('nginx', '8080');
+        const headers = await login(restoredCms);
+        const get = async (url) => await fetch(restoredCms + url, { headers });
+        const saved = await (await get('/api/bears/' + id)).json();
+        assert.equal(saved.priceRub, 987654);
+        assert.equal(saved.availability, 'reserved');
+        const unpublished = await (await get('/api/bears/' + draft.id + '?draft=true')).json();
+        assert.equal(unpublished.name, 'Черновик');
+        assert.deepEqual(Buffer.from(await (await get(original)).arrayBuffer()), webp);
+        run('run', '--rm', '--no-deps', 'worker', 'pnpm', '--filter',
+            '@atelier/worker', 'start', '--enqueue');
+        run('up', '-d', '--no-deps', 'worker');
+        const recovered = await waitFor(restoredSite + path, /Забронирован/);
+        assert.match(recovered, /987\s?654/);
+        assert.ok(recovered.includes(portrait));
+        assert.equal((await fetch(restoredSite + portrait)).status, 200);
+        assert.doesNotMatch(recovered, /Черновик/);
+      } finally {
+        run('down', '-v');
+      }
+      if (process.env.RECOVERY_ONLY) return;
+      compose('up', '-d', '--no-deps', 'cms', 'worker');
+      await waitFor(cms + '/admin/login', /Payload/i);
+    }
     const sale = await fetch(cms + '/api/bears/' + id + '/availability', {
       method: 'POST',
       headers: { ...auth, 'Content-Type': 'application/json' },
@@ -264,6 +307,15 @@ test('черновик → публикация → nginx без CMS → пер�
       /987654|987\s654|₽/,
     );
     compose('stop', 'cms', 'worker');
+    if (process.env.TEST_RECOVERY) {
+      compose('run', '--rm', '--no-deps', 'worker', 'pnpm', '--filter',
+        '@atelier/worker', 'start', '--rollback');
+      assert.equal(await (await fetch(site + path)).text(), restored);
+      assert.equal((await fetch(site + portrait)).status, 200);
+      assert.equal((await fetch(site + css)).status, 200);
+      compose('run', '--rm', '--no-deps', 'worker', 'pnpm', '--filter',
+        '@atelier/worker', 'start', '--rollback');
+    }
     assert.equal((await fetch(site + '/no-such-page/')).status, 404);
     assert.equal((await fetch(site + '/')).status, 200);
     assert.equal(await (await fetch(site + path)).text(), updated);

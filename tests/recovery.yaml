@@ -1,0 +1,5 @@
+services:
+  worker:
+    image: ${COMPOSE_PROJECT_NAME}-worker:test
+  cms:
+    image: ${COMPOSE_PROJECT_NAME}-cms:test
