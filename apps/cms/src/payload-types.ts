@@ -606,6 +606,7 @@ export interface Order {
     photo?: (number | null) | Media;
     id?: string | null;
   }[];
+  examples?: (number | Bear)[] | null;
   invitation: string;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
@@ -674,6 +675,7 @@ export interface OrderSelect<T extends boolean = true> {
         photo?: T;
         id?: T;
       };
+  examples?: T;
   invitation?: T;
   _status?: T;
   updatedAt?: T;

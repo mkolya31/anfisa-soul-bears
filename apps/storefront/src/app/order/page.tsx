@@ -2,21 +2,15 @@ import { notFound } from 'next/navigation';
 import { catalog } from '../../catalog';
 import { OrderPage } from '../../OrderPage';
 
-export const metadata = {
-  title: 'Мишка Тедди на заказ — Anfisa Soul Bears',
-  description: catalog.order?.greeting,
-  alternates: {
-    canonical: new URL(
-      '/order/',
-      process.env.STOREFRONT_URL || 'http://localhost:8080',
-    ),
-  },
-};
+import { orderMetadata } from './metadata';
+
+export const metadata = orderMetadata;
 
 const Page = () =>
   catalog.order ? (
     <OrderPage
       order={catalog.order}
+      bears={catalog.bears}
       terms={catalog.information?.terms ?? catalog.workshop?.terms}
     />
   ) : (

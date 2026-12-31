@@ -76,6 +76,7 @@ test('снимок содержит только опубликованные п
       photo: i === 0 ? portrait : null,
     })),
     invitation: 'Напишите мне',
+    examples: [id],
     duration: 'Месяц',
     note: 'До осени занята',
     priceRub: 20000,
@@ -88,7 +89,7 @@ test('снимок содержит только опубликованные п
   await payload.updateGlobal({
     slug: 'order',
     draft: true,
-    data: { greeting: 'Секрет', portrait: secret },
+    data: { greeting: 'Секрет', portrait: secret, examples: [] },
   });
   assert.equal(
     (await payload.find({ collection: 'payload-jobs' })).docs[0].id,
@@ -145,12 +146,14 @@ test('снимок содержит только опубликованные п
   assert.equal(sold.availability, 'home');
   const result = await snapshot(payload, output);
   assert.deepEqual(result.information, info);
-  assert.equal(result.order?.greeting, data.greeting);
-  assert.equal(result.order?.steps.length, 5);
-  assert.equal(result.order?.steps[0].photo?.src, result.order?.portrait.src);
-  assert.equal(result.order?.note, data.note);
-  assert.equal(result.order?.duration, data.duration);
-  assert.equal(result.order?.priceRub, data.priceRub);
+  assert.ok(result.order);
+  assert.deepEqual(result.order.examples, [id]);
+  assert.equal(result.order.greeting, data.greeting);
+  assert.equal(result.order.steps.length, 5);
+  assert.equal(result.order.steps[0].photo?.src, result.order.portrait.src);
+  assert.equal(result.order.note, data.note);
+  assert.equal(result.order.duration, data.duration);
+  assert.equal(result.order.priceRub, data.priceRub);
   assert.equal(result.bears.length, 1);
   const bear = result.bears[0];
   assert.equal(bear.availability, 'home');
@@ -218,7 +221,7 @@ test('снимок содержит только опубликованные п
   assert.deepEqual(await snapshot(payload, join(dir, crypto.randomUUID())), {
     bears: [],
     redirects: {},
-    order: result.order,
+    order: { ...result.order, examples: [] },
     information: info,
   });
   const saved = await payload.findByID({

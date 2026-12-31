@@ -93,6 +93,27 @@ export const order: GlobalConfig = {
       ],
     },
     {
+      name: 'examples',
+      type: 'relationship',
+      relationTo: 'bears',
+      label: 'Для вдохновения',
+      hasMany: true,
+      maxRows: 3,
+      filterOptions: { _status: { equals: 'published' } },
+      validate: async (ids, { req, event }) => {
+        if (!ids?.length) return true;
+        if (ids.length > 3 || new Set<unknown>(ids).size !== ids.length)
+          return 'Выберите до трёх разных мишек';
+        if (event === 'onChange') return true;
+        const { totalDocs } = await req.payload.count({
+          collection: 'bears',
+          req,
+          where: { id: { in: ids }, _status: { equals: 'published' } },
+        });
+        return totalDocs === ids.length || 'Выберите опубликованных мишек';
+      },
+    },
+    {
       name: 'invitation',
       type: 'textarea',
       label: 'Заключительное приглашение',
