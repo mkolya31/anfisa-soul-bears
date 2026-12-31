@@ -7,6 +7,7 @@ exec 9>maintenance.lock
 flock 9
 source backup.env
 docker load
+if [[ -e pending-release ]]; then exit 1; fi
 if [[ -s active-release ]]; then
   export RELEASE=$(cat active-release)
   docker compose stop cms worker
@@ -18,6 +19,7 @@ elif docker volume ls -q --filter label=com.docker.compose.volume=data --filter 
   exit 1
 fi
 export RELEASE="$SSH_ORIGINAL_COMMAND"
+printf "%s\n" "$RELEASE" > pending-release
 docker compose run --rm --no-deps init
 docker compose up -d --wait --pull never storefront cms
 docker compose run --rm --no-deps worker pnpm --filter @atelier/worker start --enqueue
@@ -25,5 +27,4 @@ docker compose up -d --pull never worker
 source .env
 export STOREFRONT_URL
 bash verify.sh
-printf "%s\n" "$RELEASE" > next-release
-mv next-release active-release
+mv pending-release active-release

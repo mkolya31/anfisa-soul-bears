@@ -156,6 +156,31 @@ export const activate = async (
   await prune(release, previous).catch((error) => payload.logger.error(error));
 };
 
+export const rollback = async () => {
+  const current = await readlink(file('current'));
+  const previous = await readlink(file('previous'));
+  for (const release of [current, previous]) {
+    if (
+      !/^site-[a-zA-Z0-9]+$/.test(release) ||
+      !(await readFile(file(release + '/verified'), 'utf8'))
+    )
+      throw new Error('Нужны два проверенных выпуска');
+  }
+  if (previous === current) throw new Error('Нет предыдущего выпуска');
+  await control('check', previous);
+  await link('current', previous);
+  try {
+    await control('reload', previous);
+    await verify(previous);
+    await link('previous', current);
+  } catch (error) {
+    await link('current', current);
+    await control('reload', current);
+    await verify(current);
+    throw error;
+  }
+};
+
 export const reconcile = async () => {
   let current = await readlink(file('current'));
   if (current !== 'bootstrap') {

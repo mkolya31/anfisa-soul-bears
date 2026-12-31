@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import subprocess
+import sys
 import tarfile
 import tempfile
 import uuid
@@ -24,19 +25,13 @@ def compose(project, *args, **options):
     return subprocess.run(command + list(args), check=True, **options)
 
 
-def snapshot(project, archive):
-    services = compose(project, "ps", "--status", "running", "--services",
-                       stdout=subprocess.PIPE).stdout.splitlines()
-    if set(services) & {b"worker", b"cms", b"init"}:
-        raise RuntimeError("Остановите все процессы записи")
-    compose(project, "run", "--rm", "--no-deps", "-T", "--entrypoint", "tar",
-            "worker", "-C", "/data", "-cf", "-", ".", stdout=archive)
+def validate(archive, report=False):
     archive.seek(0)
     with tempfile.TemporaryDirectory() as tmp, tarfile.open(fileobj=archive) as tar:
         for member in tar:
             if not (member.isdir() or member.isfile()) or Path(member.name).is_absolute() or ".." in Path(member.name).parts:
                 raise RuntimeError("Небезопасный архив")
-            if member.name.startswith("./atelier.db"):
+            if member.name in ("./atelier.db", "./atelier.db-wal", "./atelier.db-shm", "./atelier.db-journal"):
                 tar.extract(member, tmp)
         root = Path(tmp)
         db = root / "atelier.db"
@@ -45,6 +40,13 @@ def snapshot(project, archive):
         with closing(sqlite3.connect(db)) as connection:
             if connection.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                 raise RuntimeError("Ошибка SQLite")
+            if report:
+                for member in sorted(tar.getmembers(), key=lambda item: item.name):
+                    if member.isfile() and member.name.startswith("./media/"):
+                        print(member.name, hashlib.file_digest(tar.extractfile(member), "sha256").hexdigest())
+                for table in ("bears", "_bears_v", "media", "payload_jobs", "payload_migrations"):
+                    rows = connection.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+                    print(table, len(rows), hashlib.sha256(repr(rows).encode()).hexdigest())
             jobs = connection.execute(
                 "SELECT id, task_slug, processing, has_error, completed_at "
                 "FROM payload_jobs ORDER BY id").fetchall()
@@ -55,9 +57,19 @@ def snapshot(project, archive):
     return jobs
 
 
-def inspect(project):
+def snapshot(project, archive, report=False):
+    services = compose(project, "ps", "--status", "running", "--services",
+                       stdout=subprocess.PIPE).stdout.splitlines()
+    if set(services) & {b"worker", b"cms", b"init"}:
+        raise RuntimeError("Остановите все процессы записи")
+    compose(project, "run", "--rm", "--no-deps", "-T", "--entrypoint", "tar",
+            "worker", "-C", "/data", "-cf", "-", ".", stdout=archive)
+    return validate(archive, report)
+
+
+def inspect(project, report=False):
     with tempfile.TemporaryFile() as archive:
-        return snapshot(project, archive)
+        return snapshot(project, archive, report)
 
 
 def checksum(archive):
@@ -97,23 +109,23 @@ def restore(s3, key):
         s3.download_fileobj(bucket, key, archive)
         if checksum(archive) != expected:
             raise RuntimeError("Ошибка SHA-256")
+        validate(archive)
         compose(project, "run", "--rm", "--no-deps", "-T", "--entrypoint", "sh",
                 "worker", "-ec", 'test -z "$(ls -A /data)" && tar -C /data -xf -',
-                stdin=archive)
+                stdin=archive, stdout=sys.stderr)
     return project
 
 
 if __name__ == "__main__":
-    import boto3
-
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=["daily", "upgrade", "restore", "inspect"])
     parser.add_argument("key", nargs="?")
     args = parser.parse_args()
     if args.action == "inspect":
-        for row in inspect(None):
+        for row in inspect(None, report=True):
             print(*row)
     else:
+        import boto3
         s3 = boto3.client("s3")
         if args.action == "restore":
             print(restore(s3, args.key))
