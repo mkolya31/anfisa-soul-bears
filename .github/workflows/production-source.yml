@@ -1,0 +1,31 @@
+name: Production PR
+on:
+  pull_request_target:
+    branches: [production]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      # Never check out or execute PR code in this workflow.
+      - name: Report source decision on the PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          state=failure
+          if bash deploy/check-source.sh "$SOURCE_REPO" "$SOURCE_BRANCH"; then
+            state=success
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f context=production-source -f state="$state" --silent
+          test "$state" = success
