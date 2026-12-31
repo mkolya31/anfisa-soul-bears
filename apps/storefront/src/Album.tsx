@@ -1,5 +1,7 @@
 'use client';
 
+import { bearPath } from '@atelier/public';
+
 import { useState } from 'react';
 import { availabilityLabels, type PublicBear } from '@atelier/public';
 import { BearCard } from './BearCard';
@@ -58,7 +60,7 @@ export const Album = ({
           <h2>Ещё мишки</h2>
           <div className="scraps">
             {others.map((bear) => (
-              <a key={bear.id} href={'/bears/' + bear.slug + '/'}>
+              <a key={bear.id} href={bearPath(bear.slug)}>
                 <img
                   {...bear.photos[0]}
                   alt={bear.photos[0].alt}

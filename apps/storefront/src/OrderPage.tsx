@@ -1,3 +1,4 @@
+import { bearPath } from '@atelier/public';
 import { Inspiration } from './Inspiration';
 import { type PublicOrder, type PublicBear, contact } from '@atelier/public';
 import { TelegramButton } from './TelegramButton';
@@ -26,7 +27,7 @@ export const OrderPage = ({
   terms?: string;
 }) => {
   const message = example
-    ? `Здравствуйте, Анфиса! Мне очень понравился мишка ${example.name}. Хотелось бы заказать у вас мишку в похожем стиле. Давайте обсудим?\n${new URL('/bears/' + example.slug + '/', process.env.STOREFRONT_URL || 'http://localhost:8080')}`
+    ? `Здравствуйте, Анфиса! Мне очень понравился мишка ${example.name}. Хотелось бы заказать у вас мишку в похожем стиле. Давайте обсудим?\n${new URL(bearPath(example.slug), process.env.STOREFRONT_URL || 'http://localhost:8080')}`
     : genericMessage;
   return (
     <section className="order">

@@ -1,3 +1,4 @@
+import { bearPath } from '@atelier/public';
 import { availabilityLabels } from '@atelier/public';
 import { catalog } from '../../../catalog';
 import { BearCard } from '../../../BearCard';
@@ -15,7 +16,7 @@ const findBear = async ({ params }: Props) => {
 export const generateMetadata = async (props: Props) => {
   const bear = await findBear(props);
   return {
-    alternates: { canonical: '/bears/' + bear.slug + '/' },
+    alternates: { canonical: bearPath(bear.slug) },
     title: bear.name + ' · ' + bear.heightCm + ' см — Anfisa Soul Bears',
     description:
       availabilityLabels[bear.availability] +
@@ -39,7 +40,7 @@ const BearPage = async (props: Props) => {
           <Purchase
             terms={catalog.information?.terms ?? catalog.workshop?.terms}
             name={bear.name}
-            path={'/bears/' + bear.slug + '/'}
+            path={bearPath(bear.slug)}
           />
         )
       }

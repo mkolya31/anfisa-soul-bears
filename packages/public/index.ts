@@ -71,3 +71,8 @@ export const contact = {
   terms:
     'Я подтвержу, свободен ли мишка, и мы обсудим оплату и доставку по России.',
 };
+
+export const validBearSlug = (slug: unknown) =>
+  typeof slug === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+
+export const bearPath = (slug: string) => '/bears/' + slug + '/';

@@ -1,5 +1,7 @@
 'use client';
 
+import { bearPath } from '@atelier/public';
+
 import { TextField, useField, useFormFields } from '@payloadcms/ui';
 import type { TextFieldClient } from 'payload';
 import { suggest } from './address.ts';
@@ -25,7 +27,7 @@ const AddressInput = ({
       />
       {slug && (
         <p style={{ overflowWrap: 'anywhere' }}>
-          {new URL('/bears/', site).href + slug + '/'}
+          {new URL(bearPath(slug), site).href}
         </p>
       )}
     </>

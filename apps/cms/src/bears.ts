@@ -1,6 +1,7 @@
+import { filled } from './publishing.ts';
 import type { Bear } from './payload-types.ts';
 import { queuePublication } from './queuePublication.ts';
-import { availabilityLabels } from '@atelier/public';
+import { availabilityLabels, validBearSlug } from '@atelier/public';
 import { changeAvailability } from './changeAvailability.ts';
 import { addDataAndFileToRequest, APIError, ValidationError } from 'payload';
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload';
@@ -16,25 +17,24 @@ const checkConflict = (requested: unknown, free: string) => {
 };
 
 const validateSlug = (slug: unknown) => {
-  if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+  if (!validBearSlug(slug))
     throw invalid('Используйте строчные латинские буквы, цифры и дефисы');
 };
 
 const updatedAddresses = (
   published: Pick<Bear, 'id' | 'slug' | 'previousSlugs' | '_status'>,
   slug: Bear['slug'],
+  unpublishing: boolean,
 ) => {
   const previous = published.slug || String(published.id);
   const history = (published.previousSlugs ?? []).filter(
     (item) => item.slug !== slug,
   );
-  if (slug !== previous && published._status === 'published')
+  if (published._status === 'published' && (unpublishing || slug !== previous))
     history.push({ slug: previous });
   return history;
 };
 
-const filled = (value?: string | null) =>
-  !!value?.trim() || 'Заполните это поле';
 const price: NumberFieldSingleValidation = (value, { siblingData }) => {
   const { availability } = siblingData as { availability?: string };
   if (value == null && (!availability || availability === 'home')) return true;
@@ -134,7 +134,11 @@ export const bears: CollectionConfig = {
             : firstPublication);
         data.previousSlugs =
           data._status === 'published' || req.context.unpublishBear
-            ? updatedAddresses(published, data.slug)
+            ? updatedAddresses(
+                published,
+                data.slug,
+                Boolean(req.context.unpublishBear),
+              )
             : (published.previousSlugs ?? []);
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')

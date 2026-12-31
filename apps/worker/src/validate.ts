@@ -1,3 +1,4 @@
+import { bearPath } from '@atelier/public';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -55,7 +56,7 @@ const validatePages = async (root: string, pages: string[]) => {
 export const validate = async (root: string, data: Snapshot) => {
   await validatePages(root, [
     '/',
-    ...data.bears.map((b) => '/bears/' + b.slug + '/'),
+    ...data.bears.map((b) => bearPath(b.slug)),
     ...(data.order
       ? ['/order/', ...data.bears.map((bear) => '/order/' + bear.id + '/')]
       : []),
