@@ -2,6 +2,7 @@ import * as migration_20261230_185516_initial from './20261230_185516_initial';
 import * as migration_20261230_221307_order from './20261230_221307_order';
 import * as migration_20261230_221624_addresses from './20261230_221624_addresses';
 import * as migration_20261230_222209_album from './20261230_222209_album';
+import * as migration_20261231_082742_detail from './20261231_082742_detail';
 
 export const migrations = [
   {
@@ -12,18 +13,21 @@ export const migrations = [
   {
     up: migration_20261230_221307_order.up,
     down: migration_20261230_221307_order.down,
-    name: '20261230_221307_order'
-,
+    name: '20261230_221307_order',
   },
   {
     up: migration_20261230_221624_addresses.up,
     down: migration_20261230_221624_addresses.down,
-    name: '20261230_221624_addresses'
-,
+    name: '20261230_221624_addresses',
   },
   {
     up: migration_20261230_222209_album.up,
     down: migration_20261230_222209_album.down,
-    name: '20261230_222209_album'
+    name: '20261230_222209_album',
+  },
+  {
+    up: migration_20261231_082742_detail.up,
+    down: migration_20261231_082742_detail.down,
+    name: '20261231_082742_detail'
   },
 ];

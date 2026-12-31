@@ -55,7 +55,11 @@ test('снимок содержит только опубликованные п
     collection: 'bears',
     id,
     draft: true,
-    data: { story: 'Секрет', shortStory: 'Секретная история', photos: [secret] },
+    data: {
+      story: 'Секрет',
+      shortStory: 'Секретная история',
+      photos: [secret],
+    },
   });
   await payload.create({
     collection: 'bears',
@@ -90,9 +94,21 @@ test('снимок содержит только опубликованные п
     (await payload.find({ collection: 'payload-jobs' })).docs[0].id,
     jobs.docs[0].id,
   );
-  const info = { purpose:'Для коллекции', kit:'Паспорт', care:'Беречь от воды', terms:'Доставка по России' };
-  await payload.updateGlobal({ slug: 'information', data: {...info, _status:'published'} });
-  await payload.updateGlobal({ slug: 'information', draft: true, data: {care:'Секрет'} });
+  const info = {
+    purpose: 'Для коллекции',
+    kit: 'Паспорт',
+    care: 'Беречь от воды',
+    terms: 'Доставка по России',
+  };
+  await payload.updateGlobal({
+    slug: 'information',
+    data: { ...info, _status: 'published' },
+  });
+  await payload.updateGlobal({
+    slug: 'information',
+    draft: true,
+    data: { care: 'Секрет' },
+  });
   const output = join(dir, 'public');
   const credentials = {
     email: 'editor@example.test',
@@ -203,6 +219,7 @@ test('снимок содержит только опубликованные п
     bears: [],
     redirects: {},
     order: result.order,
+    information: info,
   });
   const saved = await payload.findByID({
     collection: 'bears',

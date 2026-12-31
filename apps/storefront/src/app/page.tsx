@@ -11,7 +11,9 @@ const Home = () => (
       {workshop && <p>{workshop.greeting}</p>}
     </div>
     <Album bears={bears} hasOrder={Boolean(order)} />
-    <p className="terms">{workshop?.terms ?? contact.terms}</p>
+    <p className="terms">
+      {catalog.information?.terms ?? workshop?.terms ?? contact.terms}
+    </p>
     {about && (
       <section id="about">
         <article>

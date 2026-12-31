@@ -54,9 +54,11 @@ export const editorConfig = (
         labels: { singular: 'Фотография', plural: 'Медиатека' },
         access: { delete: () => false },
         hooks: {
-          afterChange: [async ({ operation, req }) => {
-            if (operation === 'update') await queuePublication(req);
-          }],
+          afterChange: [
+            async ({ operation, req }) => {
+              if (operation === 'update') await queuePublication(req);
+            },
+          ],
         },
         upload: {
           staticDir: join(dataDir, 'media'),

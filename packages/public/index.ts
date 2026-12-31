@@ -11,11 +11,11 @@ export type PublicBear = {
   materials: string;
   shortStory: string;
   story?: string;
-  description?:string;
-  filling?:string;
-  eyes?:string;
-  joints?:string;
-  accessories?:string;
+  description?: string;
+  filling?: string;
+  eyes?: string;
+  joints?: string;
+  accessories?: string;
 } & (
   | { availability: 'home'; priceRub?: never }
   | { availability: 'available' | 'reserved'; priceRub: number }
@@ -33,7 +33,12 @@ export type PublicOrder = {
 };
 
 export type Snapshot = {
-  information?: {purpose:string; kit?:string; care?:string; terms?:string};
+  information?: {
+    purpose: string;
+    kit?: string;
+    care?: string;
+    terms?: string;
+  };
   workshop?: { title: string; greeting: string; terms?: string };
   about?: { photo: Photo; paragraphs: string[] };
   bears: PublicBear[];
