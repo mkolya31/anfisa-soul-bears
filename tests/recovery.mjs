@@ -120,6 +120,47 @@ export const checkRecovery = async ({
   try {
     assert.notEqual(replica, project);
     assert.equal(backup(replica, 'inspect'), before);
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- Docker CLI из окружения разработчика
+    const previous = (...args) =>
+      execFileSync('docker', ['compose', '-p', replica, ...args], {
+        env: { ...env, RECOVERY_IMAGE: process.env.RECOVERY_PREVIOUS },
+      });
+    previous(
+      'up',
+      '-d',
+      '--no-deps',
+      '--pull',
+      'never',
+      'nginx',
+      'cms',
+      'worker',
+    );
+    const previousSite = 'https://' + run('port', 'nginx', '8443').trim();
+    const older = address('cms', '3000');
+    const session = await login(older);
+    const oldDraft = await (
+      await fetch(older + '/api/bears/' + draft.id + '?draft=true', {
+        headers: session,
+      })
+    ).json();
+    assert.equal(oldDraft.name, 'Черновик');
+    previous(
+      'run',
+      '--rm',
+      '--no-deps',
+      'worker',
+      'pnpm',
+      '--filter',
+      '@atelier/worker',
+      'start',
+      '--enqueue',
+    );
+    await waitFor(previousSite + path, /Забронирован/);
+    const oldRelease = (await fetch(previousSite + path)).headers.get(
+      'x-release',
+    );
+    assert.ok(oldRelease);
+    previous('stop', 'cms', 'worker');
     run('up', '-d', '--no-deps', 'cms', 'nginx');
     const restoredCms = address('cms', '3000');
     const restoredSite = 'https://' + run('port', 'nginx', '8443').trim();
@@ -159,6 +200,13 @@ export const checkRecovery = async ({
       '--enqueue',
     );
     run('up', '-d', '--no-deps', 'worker');
+    const deadline = Date.now() + 120000;
+    while (
+      (await fetch(restoredSite + path)).headers.get('x-release') === oldRelease
+    ) {
+      assert.ok(Date.now() < deadline);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
     const recovered = await waitFor(restoredSite + path, /Забронирован/);
     assert.match(
       recovered

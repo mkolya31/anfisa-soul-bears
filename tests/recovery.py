@@ -45,13 +45,12 @@ def compose(*args):
     subprocess.run(["docker", "compose", *args], check=True)
 
 
-def old_release(project):
+def build_image(revision, target, image):
     with tempfile.TemporaryDirectory() as source:
         archive = Path(source) / "release.tar"
-        subprocess.run(["git", "archive", "--output", str(archive), "b9cb0c7"], check=True)
+        subprocess.run(["git", "archive", "--output", str(archive), revision], check=True)
         with archive.open("rb") as context:
-            subprocess.run(["docker", "build", "--target", "base", "-t",
-                            project + "-old:init", "-"], stdin=context, check=True)
+            subprocess.run(["docker", "build", "--target", target, "-t", image, "-"], stdin=context, check=True)
 
 
 @mock_aws
@@ -63,7 +62,7 @@ def test_backups():
     s3 = boto3.client("s3", region_name="us-east-1")
     s3.create_bucket(Bucket=project)
     try:
-        old_release(project)
+        build_image("b9cb0c7", "base", project + "-old:init")
         os.environ["RECOVERY_INIT"] = project + "-old:init"
         compose("run", "--rm", "init")
         compose("build", "worker")
@@ -102,6 +101,7 @@ if __name__ == "__main__":
     server = ThreadedMotoServer(ip_address="127.0.0.1", port=0)
     server.start()
     os.environ["COMPOSE_FILE"] = os.pathsep.join(["compose.yaml", "tests/recovery.yaml"])
+    previous = "recovery-" + uuid.uuid4().hex
     try:
         os.environ.update(
             AWS_ACCESS_KEY_ID="test", AWS_SECRET_ACCESS_KEY="test",
@@ -112,7 +112,12 @@ if __name__ == "__main__":
             PYTHONPATH=os.pathsep.join(sys.path),
         )
         boto3.client("s3").create_bucket(Bucket=os.environ["BACKUP_BUCKET"])
+        os.environ["RECOVERY_PREVIOUS"] = previous
+        for service in ("cms", "worker"):
+            build_image("41edfc4", service, previous + "-" + service + ":test")
         subprocess.run(["node", "--test", "tests/publication.test.mjs"], check=True)
     finally:
+        for service in ("cms", "worker"):
+            subprocess.run(["docker", "image", "rm", previous + "-" + service + ":test"], check=False)
         server.stop()
         temporary.cleanup()
