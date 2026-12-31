@@ -312,3 +312,18 @@ test('только мастерица меняет доступность опу
     'home',
   );
 });
+
+test('замена снимка в медиатеке обновляет опубликованный портрет и ставит сборку в очередь', async () => {
+  const { id, photos } = await publishBear();
+  const previous = await pendingJobs();
+  const data = await sharp({ create: { width: 60, height: 80, channels: 3, background: 'red' } }).png().toBuffer();
+  await payload.update({
+    collection: 'media', id: typeof photos[0] === "number" ? photos[0] : photos[0].id, overrideAccess: false, user,
+    data: { alt: 'Лёва в шапке' },
+    file: { name: 'new.png', mimetype: 'image/png', data, size: data.length },
+  });
+  const bear = await payload.findByID({ collection: 'bears', id, depth: 1 });
+  assert.equal(typeof bear.photos[0] === 'object' && bear.photos[0].alt, 'Лёва в шапке');
+  assert.equal(typeof bear.photos[0] === 'object' && bear.photos[0].width, 60);
+  assert.notDeepEqual(await pendingJobs(), previous);
+});

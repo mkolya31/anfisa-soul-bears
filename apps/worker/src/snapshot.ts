@@ -67,6 +67,12 @@ const publicBear = async (
     materials,
     shortStory,
     photos,
+    story: bear.story?.trim() || undefined,
+    description: bear.description?.trim() || undefined,
+    filling: bear.filling?.trim() || undefined,
+    eyes: bear.eyes?.trim() || undefined,
+    joints: bear.joints?.trim() || undefined,
+    accessories: bear.accessories?.trim() || undefined,
   };
   if (availability === 'home') return { ...card, availability };
   if (!priceRub) throw new Error('Не указана цена для мишки ' + name);
@@ -93,8 +99,15 @@ const addWorkshop = async (
     album.workshop = {
       title: home.title,
       greeting: home.greeting,
-      terms: home.terms,
+      terms: home.terms?.trim() || undefined,
     };
+  const info = await payload.findGlobal({slug:'information', draft:false});
+  if(info._status === 'published') album.information = {
+    purpose: info.purpose,
+    kit: info.kit?.trim() || undefined,
+    care: info.care?.trim() || undefined,
+    terms: info.terms?.trim() || undefined,
+  };
   const about = await payload.findGlobal({
     slug: 'about',
     draft: false,

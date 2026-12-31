@@ -164,6 +164,14 @@ export const bears: CollectionConfig = {
       validate: filled,
     },
     {
+      name: 'story', type:'textarea', label:'Полная история',
+    },
+    {name:'description',type:'textarea',label:'Описание мишки'},
+    {name:'filling',type:'text',label:'Наполнитель'},
+    {name:'eyes',type:'text',label:'Глазки'},
+    {name:'joints',type:'text',label:'Крепления'},
+    {name:'accessories',type:'text',label:'Аксессуары'},
+    {
       name: 'availability',
       type: 'select',
       required: true,
