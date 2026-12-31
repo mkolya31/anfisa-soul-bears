@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changeAvailability } from '../src/changeAvailability.ts';
 import { createLocalReq, ValidationError } from 'payload';
-import sharp from 'sharp';
-import { testEditor } from './fixture.ts';
+import { bearWithPhoto, testEditor } from './fixture.ts';
 
 const { payload } = await testEditor();
 const user = await payload.create({
@@ -60,35 +59,8 @@ test('редактор отклоняет ссылку на отсутствую
   );
 });
 
-const bearWithPhoto = async () => {
-  const data = await sharp({
-    create: { width: 40, height: 60, channels: 3, background: 'tan' },
-  })
-    .png()
-    .toBuffer();
-  const photo = await payload.create({
-    collection: 'media',
-    data: {},
-    file: {
-      name: 'portrait.png',
-      data,
-      size: data.length,
-      mimetype: 'image/png',
-    },
-  });
-  return {
-    name: 'Лёва',
-    photos: [photo.id],
-    heightCm: 23,
-    birthMonth: '5' as const,
-    birthYear: 2026,
-    materials: 'Мохер',
-    shortStory: 'Любит мёд.',
-  };
-};
-
 test('цена обязательна в наличии и при брони, мишку уже дома можно опубликовать без цены', async () => {
-  const bear = await bearWithPhoto();
+  const bear = await bearWithPhoto(payload);
   for (const availability of ['available', 'reserved'] as const) {
     await assert.rejects(
       payload.create({ collection: 'bears', data: { ...bear, availability } }),
@@ -113,7 +85,7 @@ const publishBear = async () =>
   payload.create({
     collection: 'bears',
     data: {
-      ...(await bearWithPhoto()),
+      ...(await bearWithPhoto(payload)),
       availability: 'available',
       priceRub: 12000,
       _status: 'published',
@@ -215,7 +187,7 @@ test('у мастерицы одна учётная запись', async () => {
 test('бронь меняет только доступность, публикация старого черновика сохраняет бронь', async () => {
   const { id } = await publishBear();
   const req = await createLocalReq({ user }, payload);
-  const photos = (await bearWithPhoto()).photos;
+  const photos = (await bearWithPhoto(payload)).photos;
   await payload.update({
     collection: 'bears',
     id,
@@ -255,7 +227,7 @@ test('без цены нельзя вернуть мишку в наличие �
   const { id } = await payload.create({
     collection: 'bears',
     data: {
-      ...(await bearWithPhoto()),
+      ...(await bearWithPhoto(payload)),
       availability: 'home',
       _status: 'published',
     },

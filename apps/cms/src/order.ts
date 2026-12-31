@@ -1,20 +1,10 @@
-import { queuePublication } from './queuePublication.ts';
+import { filled, publishing } from './publishing.ts';
 import type { GlobalConfig } from 'payload';
-
-const filled = (value?: string | null) =>
-  !!value?.trim() || 'Заполните это поле';
 
 export const order: GlobalConfig = {
   slug: 'order',
   label: 'Мишка на заказ',
-  hooks: {
-    afterChange: [
-      async ({ doc, req }) => {
-        if (doc._status === 'published') await queuePublication(req);
-      },
-    ],
-  },
-  versions: { drafts: true },
+  ...publishing,
   fields: [
     {
       name: 'title',

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ValidationError } from 'payload';
-import { testEditor } from './fixture.ts';
+import { bearWithPhoto, testEditor } from './fixture.ts';
 
 const { payload } = await testEditor();
 
@@ -38,4 +38,37 @@ test('адрес черновика занят, редактор предлаг�
   await assert.rejects(draft('tyoma'), error(/tyoma-3/));
   for (const slug of ['Тёма', 'Tyoma', '../tyoma', '-', 'tyoma 2'])
     await assert.rejects(draft(slug), error(/латинские/));
+});
+
+test('после снятия и смены адреса старый адрес остаётся за мишкой', async () => {
+  const { id, slug } = await payload.create({
+    collection: 'bears',
+    data: {
+      ...(await bearWithPhoto(payload)),
+      slug: 'lev',
+      availability: 'home',
+      _status: 'published',
+    },
+  });
+  await payload.update({ collection: 'bears', id, data: { _status: 'draft' } });
+  await payload.update({
+    collection: 'bears',
+    id,
+    draft: true,
+    data: { slug: 'lion' },
+  });
+  const restored = await payload.update({
+    collection: 'bears',
+    id,
+    data: { slug: 'lion', _status: 'published' },
+  });
+  assert.ok(restored.previousSlugs?.some((item) => item.slug === slug));
+  await assert.rejects(
+    payload.create({
+      collection: 'bears',
+      draft: true,
+      data: { name: 'Другой', slug },
+    }),
+    ValidationError,
+  );
 });

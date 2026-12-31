@@ -24,3 +24,30 @@ export const testEditor = async (
   });
   return { dir, payload };
 };
+
+export const bearWithPhoto = async (payload: Payload) => {
+  const data = await sharp({
+    create: { width: 40, height: 60, channels: 3, background: 'tan' },
+  })
+    .png()
+    .toBuffer();
+  const photo = await payload.create({
+    collection: 'media',
+    data: {},
+    file: {
+      name: 'portrait.png',
+      data,
+      size: data.length,
+      mimetype: 'image/png',
+    },
+  });
+  return {
+    name: 'Лёва',
+    photos: [photo.id],
+    heightCm: 23,
+    birthMonth: '5' as const,
+    birthYear: 2026,
+    materials: 'Мохер',
+    shortStory: 'Любит мёд.',
+  };
+};

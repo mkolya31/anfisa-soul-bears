@@ -1,3 +1,4 @@
+import { bearPath, validBearSlug } from '@atelier/public';
 import {
   readFile,
   readlink,
@@ -45,15 +46,14 @@ const control = async (action: 'check' | 'reload', release: string) => {
 const config = async (release: string, previous: string, data: Snapshot) => {
   const template = await readFile(file('bootstrap/nginx.conf'), 'utf8');
   const slugs = new Set(data.bears.map((b) => b.slug));
-  const valid = (slug: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug);
-  if (slugs.size !== data.bears.length || ![...slugs].every(valid))
+  if (slugs.size !== data.bears.length || ![...slugs].every(validBearSlug))
     throw new Error('Неверный адрес мишки');
   const routes = Object.entries(data.redirects ?? {}).map(([from, to], i) => {
-    if (!valid(from) || slugs.has(from) || !slugs.has(to))
+    if (!validBearSlug(from) || slugs.has(from) || !slugs.has(to))
       throw new Error('Неверное перенаправление');
     // try_files выполняется после Basic Auth, а return в обычном location обходит проверку.
-    return `location ~ ^/bears/${from}/?$ { try_files /reserved-path @moved${i}; }
-    location @moved${i} { return 301 /bears/${to}/; }`;
+    return `location ~ ^${bearPath(from)}?$ { try_files /reserved-path @moved${i}; }
+    location @moved${i} { return 301 ${bearPath(to)}; }`;
   });
   return template.replace(
     'root /releases/bootstrap/public;',
@@ -138,7 +138,7 @@ export const activate = async (
       where: { taskSlug: { equals: 'publish' }, id: { greater_than: id } },
     });
     if (totalDocs) throw new Error('Есть более свежая публикация');
-    await link('previous', previous);
+    await link('pending', previous);
     await link('current', release);
     await payload.db.commitTransaction(transactionID);
   } catch (error) {
@@ -152,8 +152,11 @@ export const activate = async (
   } catch (error) {
     await link('current', previous);
     await control('reload', previous);
+    await verify(previous);
+    await rm(file('pending'));
     throw error;
   }
+  await rename(file('pending'), file('previous'));
   await prune(release, previous).catch((error) => payload.logger.error(error));
 };
 
@@ -168,6 +171,14 @@ export const rollback = async () => {
       throw new Error('Нужны два проверенных выпуска');
   }
   if (previous === current) throw new Error('Нет предыдущего выпуска');
+  const path = file(previous + '/nginx.conf');
+  const config = await readFile(path, 'utf8');
+  const updated = config.replace(
+    /location @previous \{ root \/releases\/[^/]+\/public;/,
+    'location @previous { root /releases/' + current + '/public;',
+  );
+  await writeFile(path + '.tmp', updated);
+  await rename(path + '.tmp', path);
   await control('check', previous);
   await link('current', previous);
   try {
@@ -184,6 +195,10 @@ export const rollback = async () => {
 
 export const reconcile = async () => {
   let current = await readlink(file('current'));
+  const pending = await readlink(file('pending')).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined;
+  });
   if (current !== 'bootstrap') {
     const verified = await readFile(file(current + '/verified'), 'utf8').catch(
       (error) => {
@@ -192,11 +207,13 @@ export const reconcile = async () => {
       },
     );
     if (!verified) {
-      current = await readlink(file('previous'));
+      current = pending ?? (await readlink(file('previous')));
       await link('current', current);
     }
   }
   await control('reload', current);
   await verify(current);
+  if (pending === current) await rm(file('pending'));
+  else if (pending) await rename(file('pending'), file('previous'));
   return current;
 };

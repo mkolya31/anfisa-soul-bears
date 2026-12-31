@@ -1,17 +1,5 @@
 import type { GlobalConfig } from 'payload';
-import { queuePublication } from './queuePublication.ts';
-const filled = (value?: string | null) =>
-  !!value?.trim() || 'Заполните это поле';
-const publishing: Pick<GlobalConfig, 'hooks' | 'versions'> = {
-  versions: { drafts: true },
-  hooks: {
-    afterChange: [
-      async ({ doc, req }) => {
-        if (doc._status === 'published') await queuePublication(req);
-      },
-    ],
-  },
-};
+import { filled, publishing } from './publishing.ts';
 
 export const home: GlobalConfig = {
   ...publishing,

@@ -1,3 +1,4 @@
+import { bearPath } from '@atelier/public';
 import { Story } from './Story';
 import { Gallery } from './Gallery';
 import {
@@ -21,7 +22,7 @@ export const BearCard = ({
   information?: Snapshot['information'];
   hasOrder?: boolean;
 }) => {
-  const path = '/bears/' + bear.slug + '/';
+  const path = bearPath(bear.slug);
   const portrait = (
     <img {...bear.photos[0]} alt={bear.photos[0].alt} loading="eager" />
   );
