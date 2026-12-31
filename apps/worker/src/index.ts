@@ -2,7 +2,7 @@ import { editorConfig } from '@atelier/cms';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createLocalReq, getPayload } from 'payload';
 import { publish } from './publish.ts';
-import { reconcile } from './release.ts';
+import { reconcile, rollback } from './release.ts';
 
 const payload = await getPayload({ config: editorConfig(publish) });
 const command = process.argv[2];
@@ -11,6 +11,10 @@ const interrupted = {
   processing: { equals: true },
 };
 const maintenance = async () => {
+  if (command === '--rollback') {
+    await rollback();
+    return;
+  }
   if (command !== '--recover' && command !== '--enqueue')
     throw new Error('Неизвестная команда');
   const { totalDocs } = await payload.count({

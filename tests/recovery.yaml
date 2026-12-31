@@ -1,0 +1,13 @@
+services:
+  init:
+    image: ${RECOVERY_INIT:-${RECOVERY_IMAGE}-init:latest}
+  nginx:
+    ports:
+      - '127.0.0.1:0:8443'
+    volumes:
+      - ${RECOVERY_TLS}:/tls:ro
+      - ${RECOVERY_TLS}/nginx.conf:/etc/nginx/bootstrap.conf:ro
+  worker:
+    image: ${RECOVERY_IMAGE}-worker:test
+  cms:
+    image: ${RECOVERY_IMAGE}-cms:test

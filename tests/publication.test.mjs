@@ -1,3 +1,4 @@
+import { checkRecovery, checkRollback, publish } from './recovery.mjs';
 import { checkAddresses } from './addresses.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -112,66 +113,39 @@ test('черновик → публикация → nginx без CMS → пер�
   t.after(() => compose('down', '--volumes', '--rmi', 'local'));
   try {
     compose('up', '-d', '--build');
-    const cms = urlFor('cms', '3000');
-    const site = urlFor('nginx', '8080');
+    let cms = urlFor('cms', '3000');
+    const site = process.env.TEST_RECOVERY
+      ? 'https://' + compose('port', 'nginx', '8443').trim()
+      : urlFor('nginx', '8080');
     const auth = await login(cms);
-    const { id } = await save(cms, auth, '?draft=true', {
-      name: 'Лёва',
-      _status: 'draft',
+    const { id, webp, original, path, portrait, html } = await publish({
+      cms,
+      site,
+      auth,
+      denied,
+      fetch,
+      save,
+      upload,
+      waitFor,
     });
-    const { photo, webp } = await upload(cms, auth);
-    const original = '/api/media/file/' + photo.filename;
-    for (const path of [
-      '/api/users',
-      '/api/bears?draft=true',
-      '/api/bears/' + id,
-      '/api/bears/versions',
-      '/api/media',
-      original,
-      '/api/payload-jobs',
-      '/api/payload-jobs/run',
-    ]) {
-      await denied(cms + path);
-    }
-    await denied(cms + '/api/bears', 'POST');
-    await denied(site + original);
-    assert.equal((await fetch(site + '/bears/' + id + '/')).status, 404);
-    await save(cms, auth, '/' + id, {
-      name: 'Лёва',
-      birthMonth: '5',
-      birthYear: 2026,
-      heightCm: 23,
-      materials: 'Мохер',
-      shortStory: 'Любит мёд.',
-      availability: 'reserved',
-      priceRub: 987654,
-      photos: [photo.id],
-      _status: 'published',
-    });
-    const html = await waitFor(site + '/', /Лёва/);
-    const path = html.match(/href="(\/bears\/[^"]+\/)"/)?.[1];
-    assert.ok(path);
-    const detail = await waitFor(site + path, /Лёва/);
-    assert.match(detail, /href="\/#collection"/);
-    for (const page of [html, detail]) {
-      const text = page
-        .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
-        .replaceAll(/<[^<>]+>/g, '')
-        .replaceAll(/\s/g, '');
-      for (const value of [
-        'Лёва',
-        'Любитмёд.',
-        '23см',
-        'Забронирован',
-        '987654₽',
-      ])
-        assert.ok(text.includes(value), value);
-      assert.doesNotMatch(page, /\/api\/|private\.webp|localhost:3000/);
-    }
-    const portrait = detail.match(/src="(\/photos\/[^"]+\.webp)"/)?.[1];
-    assert.ok(portrait && html.includes(portrait));
-    await denied(site + '/photos/' + photo.filename);
-    await denied(cms + original);
+    if (process.env.TEST_RECOVERY)
+      cms = await checkRecovery({
+        urlFor,
+        compose,
+        project,
+        env,
+        cms,
+        auth,
+        save,
+        login,
+        waitFor,
+        id,
+        original,
+        webp,
+        path,
+        portrait,
+      });
+    await waitFor(cms + '/admin/login', /Payload/i);
     const sale = await fetch(cms + '/api/bears/' + id + '/availability', {
       method: 'POST',
       headers: { ...auth, 'Content-Type': 'application/json' },
@@ -266,6 +240,16 @@ test('черновик → публикация → nginx без CMS → пер�
       /987654|987\s654|₽/,
     );
     compose('stop', 'cms', 'worker');
+    if (process.env.TEST_RECOVERY)
+      await checkRollback({
+        compose,
+        fetch,
+        site,
+        path,
+        restored,
+        portrait,
+        css,
+      });
     assert.equal((await fetch(site + '/no-such-page/')).status, 404);
     assert.equal((await fetch(site + '/')).status, 200);
     assert.equal(await (await fetch(site + path)).text(), updated);
@@ -289,6 +273,7 @@ test('черновик → публикация → nginx без CMS → пер�
       await fetch(nextCms + original, { headers })
     ).arrayBuffer();
     assert.deepEqual(Buffer.from(bytes), webp);
+    if (process.env.TEST_RECOVERY) return;
     await checkAddresses({
       compose,
       login,
