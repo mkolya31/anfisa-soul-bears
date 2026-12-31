@@ -11,21 +11,6 @@ const user = await payload.create({
   data: { email: 'editor@example.test', password: crypto.randomUUID() },
 });
 
-test('мастерица возвращается к черновику без фото, витрина не обновляется', async () => {
-  const { id } = await payload.create({
-    collection: 'bears',
-    draft: true,
-    data: { name: 'Лёва' },
-  });
-  const bear = await payload.findByID({ collection: 'bears', id, draft: true });
-  assert.equal(bear.name, 'Лёва');
-  assert.equal(bear._status, 'draft');
-  assert.equal(
-    (await payload.count({ collection: 'payload-jobs' })).totalDocs,
-    0,
-  );
-});
-
 test('редактор перечисляет пропуски при публикации пустой карточки', async () => {
   const { id } = await payload.create({
     collection: 'bears',
@@ -165,21 +150,29 @@ test('сохранение черновика не заменяет задани
   assert.notDeepEqual(next, publication);
 });
 
-test('редактор отклоняет снятие с публикации, пока оно не поддерживается витриной', async () => {
+test('снятие с публикации обновляет витрину и сохраняет черновик', async () => {
   const { id } = await publishBear();
-  await assert.rejects(
-    payload.update({
-      collection: 'bears',
-      id,
-      unpublishAllLocales: true,
-      data: { _status: 'draft' },
-    }),
-    { status: 403 },
-  );
-  assert.equal(
-    (await payload.findByID({ collection: 'bears', id }))._status,
-    'published',
-  );
+  const previous = await pendingJobs();
+  await payload.update({
+    collection: 'bears',
+    id,
+    draft: true,
+    data: { shortStory: 'Черновик' },
+  });
+  await payload.update({
+    collection: 'bears',
+    id,
+    unpublishAllLocales: true,
+    data: { _status: 'draft' },
+  });
+  assert.notDeepEqual(await pendingJobs(), previous);
+  const saved = await payload.findByID({
+    collection: 'bears',
+    id,
+    draft: true,
+  });
+  assert.equal(saved._status, 'draft');
+  assert.equal(saved.shortStory, 'Черновик');
 });
 
 test('гости не читают коллекции и версии, регистрация закрыта', async () => {

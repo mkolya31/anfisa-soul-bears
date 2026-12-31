@@ -29,6 +29,8 @@ export const publish = async (payload: Payload, id: number) => {
       },
     });
     await cp(join(storefront, 'out'), root, { recursive: true });
+    if (!data.bears.length)
+      await rm(join(root, 'bears'), { recursive: true, force: true });
     await chmod(stage, 0o755);
     await validate(root, data);
     await activate(payload, id, basename(stage), data);

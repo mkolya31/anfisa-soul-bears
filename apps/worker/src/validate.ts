@@ -44,6 +44,7 @@ export const validate = async (root: string, data: Snapshot) => {
     ...(data.order ? ['/order/'] : []),
   ]);
   const photos = data.bears.flatMap((bear) => bear.photos);
+  if (data.about) photos.push(data.about.photo);
   if (data.order) {
     photos.push(data.order.portrait);
     for (const step of data.order.steps)

@@ -20,7 +20,9 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
-    environment: *payload
+    environment:
+      <<: *payload
+      STOREFRONT_URL: ${STOREFRONT_URL:-https://example.test}
     ports:
       - '127.0.0.1:${CMS_PORT:-3000}:3000'
     volumes:

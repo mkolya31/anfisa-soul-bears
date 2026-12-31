@@ -14,6 +14,10 @@ export const metadata = {
 };
 
 const Page = () =>
-  catalog.order ? <OrderPage order={catalog.order} /> : notFound();
+  catalog.order ? (
+    <OrderPage order={catalog.order} terms={catalog.workshop?.terms} />
+  ) : (
+    notFound()
+  );
 
 export default Page;

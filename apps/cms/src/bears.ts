@@ -1,8 +1,23 @@
 import { queuePublication } from './queuePublication.ts';
 import { availabilityLabels } from '@atelier/public';
 import { changeAvailability } from './changeAvailability.ts';
-import { addDataAndFileToRequest, APIError } from 'payload';
+import { addDataAndFileToRequest, APIError, ValidationError } from 'payload';
 import type { CollectionConfig, NumberFieldSingleValidation } from 'payload';
+
+import { availableAddress, suggest } from './address.ts';
+
+const invalid = (message: string) =>
+  new ValidationError({ errors: [{ path: 'slug', message }] });
+
+const checkConflict = (requested: unknown, free: string) => {
+  if (requested && free !== requested)
+    throw invalid('Адрес занят. Попробуйте ' + free);
+};
+
+const validateSlug = (slug: unknown) => {
+  if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
+    throw invalid('Используйте строчные латинские буквы, цифры и дефисы');
+};
 
 const filled = (value?: string | null) =>
   !!value?.trim() || 'Заполните это поле';
@@ -20,7 +35,6 @@ export const bears: CollectionConfig = {
   labels: { singular: 'Мишка', plural: 'Мишки' },
   admin: {
     useAsTitle: 'name',
-    components: { edit: { UnpublishButton: '/HideUnpublish.tsx' } },
     defaultColumns: ['name', 'availability', '_status'],
   },
   versions: { drafts: true },
@@ -42,27 +56,78 @@ export const bears: CollectionConfig = {
   ],
   hooks: {
     beforeOperation: [
-      ({ operation, args }) => {
-        // Until #19 can retire static files, never report a successful unpublish.
+      async ({ operation, args, req }) => {
         if (
-          operation === 'update' &&
-          (args.unpublishAllLocales ||
-            (!args.draft && args.data?._status === 'draft'))
-        ) {
-          throw new APIError('Снятие с публикации пока недоступно', 403);
-        }
+          operation !== 'update' ||
+          (!args.unpublishAllLocales &&
+            (args.draft || args.data?._status !== 'draft'))
+        )
+          return;
+        if (!('id' in args) || !args.id)
+          throw new APIError('Укажите номер мишки', 400);
+        const draft = await req.payload.findByID({
+          collection: 'bears',
+          id: Number(args.id),
+          req,
+          depth: 0,
+          draft: true,
+        });
+        args.data = { ...draft, _status: 'draft' };
+        args.draft = false;
+        req.context.unpublishBear = true;
+      },
+    ],
+    beforeValidate: [
+      async ({ data, originalDoc, req }) => {
+        if (!data) return;
+        const requested = data.slug ?? originalDoc?.slug;
+        const slug = requested || (data.name?.trim() && suggest(data.name));
+        if (!slug) return;
+        validateSlug(slug);
+        const free = await availableAddress(req, slug, originalDoc?.id);
+        checkConflict(requested, free);
+        data.slug = free;
       },
     ],
     beforeChange: [
       async ({ operation, originalDoc, data, req }) => {
-        if (operation !== 'update') return;
+        data.previousSlugs = [];
+        if (operation !== 'update') {
+          data.firstPublishedAt =
+            data._status === 'published' ? new Date().toISOString() : null;
+          return;
+        }
         const published = await req.payload.findByID({
           collection: 'bears',
           id: originalDoc.id,
           req,
           depth: 0,
-          select: { availability: true, _status: true },
+          select: {
+            availability: true,
+            _status: true,
+            slug: true,
+            previousSlugs: true,
+            firstPublishedAt: true,
+            createdAt: true,
+          },
         });
+        const firstPublication =
+          data._status === 'published' ? new Date().toISOString() : null;
+        data.firstPublishedAt =
+          published.firstPublishedAt ??
+          (published._status === 'published'
+            ? published.createdAt
+            : firstPublication);
+        const previous = published.slug || String(published.id);
+        const history = published.previousSlugs ?? [];
+        data.previousSlugs = history;
+        if (data._status === 'published' || req.context.unpublishBear) {
+          data.previousSlugs = history.filter(
+            (item) => item.slug !== data.slug,
+          );
+          if (data.slug !== previous && published._status === 'published')
+            data.previousSlugs.push({ slug: previous });
+        }
         // Открытая до бронирования форма может прислать старую доступность.
         if (published._status === 'published')
           data.availability = published.availability;
@@ -70,18 +135,31 @@ export const bears: CollectionConfig = {
     ],
     afterChange: [
       async ({ doc, req }) => {
-        if (doc._status === 'published')
+        if (doc._status === 'published' || req.context.unpublishBear)
           await queuePublication(req);
       },
     ],
   },
   fields: [
+    { name: 'firstPublishedAt', type: 'date', admin: { hidden: true } },
     {
       name: 'name',
       type: 'text',
       required: true,
       label: 'Имя',
       validate: filled,
+    },
+    {
+      name: 'slug',
+      label: 'Адрес',
+      admin: { components: { Field: '/AddressField.tsx' } },
+      type: 'text',
+    },
+    {
+      name: 'previousSlugs',
+      type: 'array',
+      admin: { hidden: true },
+      fields: [{ name: 'slug', type: 'text', required: true }],
     },
     {
       name: 'photos',
