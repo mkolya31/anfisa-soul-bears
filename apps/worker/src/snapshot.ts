@@ -149,13 +149,17 @@ export const snapshot = async (
     for (const previous of bear.previousSlugs ?? [])
       redirects[previous.slug] = card.slug;
   }
-  const order = await publicOrder(payload, { originals, output });
+  const order = await publicOrder(payload, { originals, output }, bears);
   const album: Snapshot = { bears, redirects, order };
   await addWorkshop(payload, album, { originals, output });
   return album;
 };
 
-const publicOrder = async (payload: Payload, paths: PhotoPaths) => {
+const publicOrder = async (
+  payload: Payload,
+  paths: PhotoPaths,
+  bears: PublicBear[],
+) => {
   const order = await payload.findGlobal({
     slug: 'order',
     draft: false,
@@ -180,5 +184,8 @@ const publicOrder = async (payload: Payload, paths: PhotoPaths) => {
     note: text(order.note),
     steps,
     invitation: order.invitation,
+    examples: (order.examples ?? [])
+      .map((bear) => (typeof bear === 'number' ? bear : bear.id))
+      .filter((id) => bears.some((bear) => bear.id === id)),
   };
 };

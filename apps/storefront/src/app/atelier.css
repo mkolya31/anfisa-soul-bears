@@ -138,6 +138,12 @@ a {
     400 2.5rem/1.1 'Marck Script',
     cursive;
 }
+.order .scraps .portrait:nth-child(even) {
+  transform: rotate(2deg);
+}
+.order .scraps h3 {
+  margin-top: 1rem;
+}
 .order .step .note:only-child {
   grid-column: 1 / -1;
 }

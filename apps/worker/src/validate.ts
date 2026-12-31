@@ -15,10 +15,21 @@ const validateLink = async (root: string, path: string) => {
   const info = await stat(file);
   if (!info.isFile() || !info.size) throw new Error('Неверная ссылка ' + path);
 };
+const checkCanonical = (page: string, html: string) => {
+  if (page.startsWith('/order/')) {
+    const canonical = new URL(
+      '/order/',
+      process.env.STOREFRONT_URL || 'http://localhost:8080',
+    );
+    if (!html.includes('rel="canonical" href="' + canonical.href + '"'))
+      throw new Error('Неверный канонический адрес заказа ' + page);
+  }
+};
 const validatePages = async (root: string, pages: string[]) => {
   const links = new Set<string>();
   for (const page of pages) {
     const html = await readFile(join(root, page, 'index.html'), 'utf8');
+    checkCanonical(page, html);
     if (!html.includes('<html') || !html.includes('</html>'))
       throw new Error('Неполная страница ' + page);
     const references = Array.from(
@@ -27,7 +38,11 @@ const validatePages = async (root: string, pages: string[]) => {
     );
     if (
       page === '/' &&
-      pages.slice(1).some((path) => !references.includes(path))
+      pages
+        .slice(1)
+        .some(
+          (path) => !path.startsWith('/order/') && !references.includes(path),
+        )
     )
       throw new Error('Пропущена ссылка на мишку');
     for (const ref of references) {
@@ -41,7 +56,9 @@ export const validate = async (root: string, data: Snapshot) => {
   await validatePages(root, [
     '/',
     ...data.bears.map((b) => '/bears/' + b.slug + '/'),
-    ...(data.order ? ['/order/'] : []),
+    ...(data.order
+      ? ['/order/', ...data.bears.map((bear) => '/order/' + bear.id + '/')]
+      : []),
   ]);
   const photos = data.bears.flatMap((bear) => bear.photos);
   if (data.about) photos.push(data.about.photo);

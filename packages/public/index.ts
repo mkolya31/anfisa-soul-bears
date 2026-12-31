@@ -30,6 +30,7 @@ export type PublicOrder = {
   note?: string;
   steps: { title: string; text: string; photo?: Photo }[];
   invitation: string;
+  examples?: number[];
 };
 
 export type Snapshot = {

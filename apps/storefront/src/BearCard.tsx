@@ -80,7 +80,7 @@ export const BearCard = ({
           {purchase}
           {bear.availability !== 'available' && hasOrder && (
             <p>
-              <a className="button" href="/order/">
+              <a className="button" href={'/order/' + bear.id + '/'}>
                 Хочу похожего мишку
               </a>
             </p>

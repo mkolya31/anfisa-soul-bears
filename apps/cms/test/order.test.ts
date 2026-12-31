@@ -17,7 +17,14 @@ test('Мишка на заказ сохраняется черновиком, п
     draft: true,
     data: { title: data.title },
   });
+  const draft = await payload.create({
+    collection: 'bears',
+    draft: true,
+    data: { name: 'Черновик' },
+  });
   for (const invalid of [
+    { examples: [draft.id] },
+    { examples: [1, 2, 3, 4] },
     { title: ' ' },
     { greeting: '' },
     { portrait: undefined },

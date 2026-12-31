@@ -100,3 +100,26 @@ test('На странице видны все снимки, история и о
   assert.match(minimal, /Любит чай.*Для коллекции.*Паспорт.*Плюш.*Без воды/);
   assert.doesNotMatch(minimal, /Миниатюра|Наполнитель|Аксессуары/);
 });
+
+test('Обсудить похожего мишку можно по стабильной ссылке из обоих недоступных состояний', () => {
+  for (const availability of ['reserved', 'home'] as const) {
+    const example: PublicBear =
+      availability === 'home'
+        ? { ...bear, availability, priceRub: undefined }
+        : { ...bear, availability };
+    const html = renderToStaticMarkup(
+      <BearCard bear={example} detail hasOrder />,
+    );
+    assert.match(html, /href="\/order\/1\/">Хочу похожего мишку/);
+    assert.match(html, /К коллекции/);
+    assert.doesNotMatch(html, /Хочу забрать домой/);
+    assert.doesNotMatch(
+      renderToStaticMarkup(<Album bears={[example, bear]} hasOrder />),
+      /свободных мишек нет|Все мишки уже дома/,
+    );
+  }
+  assert.doesNotMatch(
+    renderToStaticMarkup(<BearCard bear={bear} detail hasOrder />),
+    /Хочу похожего мишку/,
+  );
+});

@@ -71,3 +71,45 @@ test('Записка заменяет только срок у первой кн
     }
   }
 });
+
+test('По прежней ссылке на заказ видны текущие портрет, имя и адрес в обоих черновиках, SMS и копии', () => {
+  const bear = {
+    id: 7,
+    name: 'Тёма',
+    slug: 'new-name',
+    photos: [{ ...order.portrait, src: '/tema.webp' }],
+  };
+  const html = renderToStaticMarkup(<OrderPage order={order} example={bear} />);
+  const draft =
+    'Здравствуйте, Анфиса! Мне очень понравился мишка Тёма. Хотелось бы заказать у вас мишку в похожем стиле. Давайте обсудим?\nhttp://localhost:8080/bears/new-name/';
+  const links = [
+    ...html.matchAll(/href="(https:\/\/t\.me\/[^"]+|sms:[^"]+)"/g),
+  ];
+  assert.deepEqual(
+    links.map(([, href]) => {
+      const params = new URL(href).searchParams;
+      return params.get('text') ?? params.get('body');
+    }),
+    [draft, draft, draft],
+  );
+  assert.match(html, /src="\/tema.webp".*Тёма.*уникал/i);
+  assert.ok(html.includes(draft));
+});
+
+test('Подборка с портретами в порядке выбора Анфисы расположена между шагами и оплатой', () => {
+  const bears = [
+    { id: 7, name: 'Тёма', photos: [{ ...order.portrait, src: '/tema.webp' }] },
+    { id: 8, name: 'Лёва', photos: [{ ...order.portrait, src: '/leva.webp' }] },
+  ];
+  const html = renderToStaticMarkup(
+    <OrderPage order={{ ...order, examples: [8, 7] }} bears={bears} />,
+  );
+  assert.match(
+    html,
+    /Записка 4.*Для вдохновения.*уникал.*src="\/leva.webp".*Лёва.*src="\/tema.webp".*Тёма.*Оплата и доставка/i,
+  );
+  const empty = renderToStaticMarkup(
+    <OrderPage order={{ ...order, examples: [] }} bears={bears} />,
+  );
+  assert.doesNotMatch(empty, /Для вдохновения/);
+});

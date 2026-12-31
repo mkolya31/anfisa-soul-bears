@@ -62,6 +62,7 @@ const config = async (release: string, previous: string, data: Snapshot) => {
         location ^~ /photos/ { try_files $uri @previous; }
         location ^~ /_next/static/ { try_files $uri @previous; }
         location @previous { root /releases/${previous}/public; try_files $uri =404; }
+        ${data.order ? 'location ~ ^/order/[a-zA-Z0-9_-]+/?$ { try_files $uri/ /order/index.html; }' : ''}
         ${routes.join('\n')}`,
   );
 };
