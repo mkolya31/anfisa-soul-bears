@@ -328,3 +328,149 @@ main:has(.home) {
     font-size: 1.08rem;
   }
 }
+
+.bear-detail {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  margin-bottom: 2rem;
+}
+.bear-detail .note {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 1rem 0;
+}
+.bear-detail h1 {
+  font-size: clamp(3.3rem, 7vw, 6.75rem);
+}
+.bear-detail .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.gallery {
+  background: #fffaf2;
+  padding: 12px;
+  box-shadow: 0 3px 12px #50231222;
+}
+.gallery button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.gallery .enlarge {
+  position: relative;
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+.enlarge span,
+.gallery dialog button {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #fff0dc;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font:
+    26px/44px Manrope,
+    sans-serif;
+}
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 14px 0 4px;
+}
+.thumbs button {
+  width: 62px;
+}
+.thumbs img {
+  object-fit: cover;
+}
+.thumbs [aria-pressed='true'] {
+  outline: 2px solid #983f2c;
+  outline-offset: 3px;
+}
+.gallery dialog {
+  border: 0;
+  background: #fffaf2;
+  color: inherit;
+  padding: 8px;
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+.gallery dialog::backdrop {
+  background: #201412ad;
+}
+.gallery dialog img {
+  width: auto;
+  max-width: 90vw;
+  max-height: 90dvh;
+  aspect-ratio: auto;
+}
+.gallery dialog button {
+  top: 12px;
+  bottom: auto;
+}
+.bear-story {
+  max-width: 65ch;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.bear-story details {
+  border-top: 1px dashed #bb8c6a;
+  padding: 1rem 0;
+}
+.bear-story summary {
+  cursor: pointer;
+  font:
+    1.2rem Lora,
+    serif;
+}
+.bear-story dd {
+  margin: 0 0 1rem;
+  white-space: pre-line;
+}
+.bear-story dt {
+  font-weight: bold;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .enlarge img {
+    transition: transform 0.25s;
+  }
+  .enlarge:hover img {
+    transform: scale(1.035);
+  }
+}
+@media (max-width: 700px) {
+  .bear-detail {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .gallery {
+    width: min(100%, 38dvh);
+    margin: auto;
+    padding: 9px;
+  }
+  .bear-detail .note {
+    padding: 0;
+  }
+  .bear-story p,
+  .bear-detail p {
+    font-size: 1rem;
+  }
+}

@@ -94,11 +94,13 @@ export interface Config {
   globals: {
     home: Home;
     about: About;
+    information: Information;
     order: Order;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
+    information: InformationSelect<false> | InformationSelect<true>;
     order: OrderSelect<false> | OrderSelect<true>;
   };
   locale: null;
@@ -204,6 +206,12 @@ export interface Bear {
   heightCm: number;
   materials: string;
   shortStory: string;
+  story?: string | null;
+  description?: string | null;
+  filling?: string | null;
+  eyes?: string | null;
+  joints?: string | null;
+  accessories?: string | null;
   /**
    * После первой публикации меняйте доступность в списке «Мишки».
    */
@@ -448,6 +456,12 @@ export interface BearsSelect<T extends boolean = true> {
   heightCm?: T;
   materials?: T;
   shortStory?: T;
+  story?: T;
+  description?: T;
+  filling?: T;
+  eyes?: T;
+  joints?: T;
+  accessories?: T;
   availability?: T;
   priceRub?: T;
   updatedAt?: T;
@@ -534,10 +548,7 @@ export interface Home {
   id: number;
   title: string;
   greeting: string;
-  /**
-   * Этот текст также виден у свободных мишек и на странице заказа.
-   */
-  terms: string;
+  terms?: string | null;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -553,6 +564,23 @@ export interface About {
     text: string;
     id?: string | null;
   }[];
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "information".
+ */
+export interface Information {
+  id: number;
+  purpose: string;
+  kit?: string | null;
+  care?: string | null;
+  /**
+   * Текст виден на главной, у свободных мишек и на странице заказа.
+   */
+  terms?: string | null;
   _status?: ('draft' | 'published') | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -608,6 +636,20 @@ export interface AboutSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "information_select".
+ */
+export interface InformationSelect<T extends boolean = true> {
+  purpose?: T;
+  kit?: T;
+  care?: T;
+  terms?: T;
   _status?: T;
   updatedAt?: T;
   createdAt?: T;

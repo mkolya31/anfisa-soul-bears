@@ -39,6 +39,8 @@ const renderPhoto = async (
   };
 };
 
+const text = (value?: string | null) => value?.trim() || undefined;
+
 const publicBear = async (
   bear: Bear,
   paths: PhotoPaths,
@@ -67,6 +69,12 @@ const publicBear = async (
     materials,
     shortStory,
     photos,
+    story: text(bear.story),
+    description: text(bear.description),
+    filling: text(bear.filling),
+    eyes: text(bear.eyes),
+    joints: text(bear.joints),
+    accessories: text(bear.accessories),
   };
   if (availability === 'home') return { ...card, availability };
   if (!priceRub) throw new Error('Не указана цена для мишки ' + name);
@@ -93,7 +101,15 @@ const addWorkshop = async (
     album.workshop = {
       title: home.title,
       greeting: home.greeting,
-      terms: home.terms,
+      terms: text(home.terms),
+    };
+  const info = await payload.findGlobal({ slug: 'information', draft: false });
+  if (info._status === 'published')
+    album.information = {
+      purpose: info.purpose,
+      kit: text(info.kit),
+      care: text(info.care),
+      terms: text(info.terms),
     };
   const about = await payload.findGlobal({
     slug: 'about',
@@ -160,8 +176,8 @@ const publicOrder = async (payload: Payload, paths: PhotoPaths) => {
     greeting: order.greeting,
     portrait: await photo(order.portrait),
     priceRub: order.priceRub ?? undefined,
-    duration: order.duration?.trim() || undefined,
-    note: order.note?.trim() || undefined,
+    duration: text(order.duration),
+    note: text(order.note),
     steps,
     invitation: order.invitation,
   };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { PublicBear } from '@atelier/public';
+import { BearCard } from '../src/BearCard';
 import { Album } from '../src/Album';
 
 Object.assign(globalThis, { React });
@@ -59,4 +60,43 @@ test('Без сценариев доступны все работы и приг
     renderToStaticMarkup(<Album bears={[home]} />),
     /Все мишки уже дома/,
   );
+});
+
+test('На странице видны все снимки, история и общие сведения даже у проданного мишки', () => {
+  const information = {
+    purpose: 'Для коллекции',
+    kit: 'Паспорт',
+    care: 'Без воды',
+  };
+  const html = renderToStaticMarkup(
+    <BearCard
+      detail
+      information={information}
+      bear={{
+        ...bear,
+        availability: 'home',
+        priceRub: undefined,
+        photos: [
+          ...bear.photos,
+          { ...bear.photos[0], src: '/side.webp', alt: 'Спинка' },
+        ],
+        story: 'Полная история',
+        description: 'Мягкий',
+        filling: 'Опилки',
+        joints: 'Шплинты',
+        eyes: 'Стекло',
+        accessories: 'Шарф',
+      }}
+    />,
+  );
+  assert.match(
+    html,
+    /alt="Спинка".*<h1>Лёва.*апрель 2024.*Уже дома.*Полная история.*Мягкий.*Для коллекции.*Комплектация.*Паспорт.*Характеристики.*Плюш.*Опилки.*Стекло.*Шплинты.*Шарф.*Рекомендации по уходу.*Без воды/,
+  );
+  assert.doesNotMatch(html, /₽|Любит чай/);
+  const minimal = renderToStaticMarkup(
+    <BearCard detail bear={bear} information={information} />,
+  );
+  assert.match(minimal, /Любит чай.*Для коллекции.*Паспорт.*Плюш.*Без воды/);
+  assert.doesNotMatch(minimal, /Миниатюра|Наполнитель|Аксессуары/);
 });

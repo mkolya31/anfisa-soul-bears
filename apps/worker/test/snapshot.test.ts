@@ -36,6 +36,12 @@ test('снимок содержит только опубликованные п
       name: 'Тимофей',
       availability: 'available',
       shortStory: 'Любит лес.',
+      story: 'Утро в лесу',
+      description: 'Пушистый',
+      filling: 'Опилки',
+      eyes: 'Стекло',
+      joints: 'Шплинты',
+      accessories: 'Шарф',
       priceRub: 987654,
       photos: [portrait],
       birthMonth: '4',
@@ -49,7 +55,11 @@ test('снимок содержит только опубликованные п
     collection: 'bears',
     id,
     draft: true,
-    data: { shortStory: 'Секретная история', photos: [secret] },
+    data: {
+      story: 'Секрет',
+      shortStory: 'Секретная история',
+      photos: [secret],
+    },
   });
   await payload.create({
     collection: 'bears',
@@ -84,6 +94,21 @@ test('снимок содержит только опубликованные п
     (await payload.find({ collection: 'payload-jobs' })).docs[0].id,
     jobs.docs[0].id,
   );
+  const info = {
+    purpose: 'Для коллекции',
+    kit: 'Паспорт',
+    care: 'Беречь от воды',
+    terms: 'Доставка по России',
+  };
+  await payload.updateGlobal({
+    slug: 'information',
+    data: { ...info, _status: 'published' },
+  });
+  await payload.updateGlobal({
+    slug: 'information',
+    draft: true,
+    data: { care: 'Секрет' },
+  });
   const output = join(dir, 'public');
   const credentials = {
     email: 'editor@example.test',
@@ -119,6 +144,7 @@ test('снимок содержит только опубликованные п
   const sold = await change('home');
   assert.equal(sold.availability, 'home');
   const result = await snapshot(payload, output);
+  assert.deepEqual(result.information, info);
   assert.equal(result.order?.greeting, data.greeting);
   assert.equal(result.order?.steps.length, 5);
   assert.equal(result.order?.steps[0].photo?.src, result.order?.portrait.src);
@@ -131,6 +157,12 @@ test('снимок содержит только опубликованные п
   assert.equal(bear.slug, reserved.slug);
   assert.deepEqual(bear.photos, reserved.photos);
   assert.equal(bear.shortStory, 'Любит лес.');
+  assert.equal(bear.story, 'Утро в лесу');
+  assert.equal(bear.description, 'Пушистый');
+  assert.equal(bear.filling, 'Опилки');
+  assert.equal(bear.eyes, 'Стекло');
+  assert.equal(bear.joints, 'Шплинты');
+  assert.equal(bear.accessories, 'Шарф');
   assert.ok(!('priceRub' in bear));
   assert.equal(
     (await payload.findByID({ collection: 'bears', id })).priceRub,
@@ -187,6 +219,7 @@ test('снимок содержит только опубликованные п
     bears: [],
     redirects: {},
     order: result.order,
+    information: info,
   });
   const saved = await payload.findByID({
     collection: 'bears',

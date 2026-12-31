@@ -2,7 +2,8 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite';
 import { ru } from '@payloadcms/translations/languages/ru';
 import { join, resolve } from 'node:path';
 import { buildConfig, type Payload } from 'payload';
-import { home, about } from './workshop.ts';
+import { home, about, information } from './workshop.ts';
+import { queuePublication } from './queuePublication.ts';
 import { publication } from './publication.ts';
 import { order } from './order.ts';
 import { bears } from './bears.ts';
@@ -40,7 +41,7 @@ export const editorConfig = (
       transactionOptions: { behavior: 'immediate' },
     }),
     // Обработку изображений выполняет только Worker. Payload с sharp перекодирует WebP.
-    globals: [home, about, order],
+    globals: [home, about, information, order],
     collections: [
       {
         slug: 'users',
@@ -51,7 +52,14 @@ export const editorConfig = (
       {
         slug: 'media',
         labels: { singular: 'Фотография', plural: 'Медиатека' },
-        access: { update: () => false, delete: () => false },
+        access: { delete: () => false },
+        hooks: {
+          afterChange: [
+            async ({ operation, req }) => {
+              if (operation === 'update') await queuePublication(req);
+            },
+          ],
+        },
         upload: {
           staticDir: join(dataDir, 'media'),
           mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],

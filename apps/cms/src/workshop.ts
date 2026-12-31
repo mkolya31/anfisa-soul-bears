@@ -36,11 +36,39 @@ export const home: GlobalConfig = {
       name: 'terms',
       type: 'textarea',
       label: 'Покупка и доставка по России',
+      admin: { hidden: true },
+    },
+  ],
+};
+
+export const information: GlobalConfig = {
+  ...publishing,
+  slug: 'information',
+  label: 'Общая информация',
+  fields: [
+    {
+      name: 'purpose',
+      type: 'textarea',
+      label: 'Назначение',
       required: true,
       validate: filled,
+      defaultValue:
+        'Мишка создан для коллекции и не подходит для активной игры.',
+    },
+    {
+      name: 'kit',
+      type: 'textarea',
+      label: 'Комплектация',
+      defaultValue: 'Паспорт мишки, мешочек для хранения и подарочная коробка.',
+    },
+    { name: 'care', type: 'textarea', label: 'Рекомендации по уходу' },
+    {
+      name: 'terms',
+      type: 'textarea',
+      label: 'Оплата и доставка по России',
       admin: {
         description:
-          'Этот текст также виден у свободных мишек и на странице заказа.',
+          'Текст виден на главной, у свободных мишек и на странице заказа.',
       },
     },
   ],
