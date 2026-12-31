@@ -39,6 +39,8 @@ const renderPhoto = async (
   };
 };
 
+const text = (value?: string | null) => value?.trim() || undefined;
+
 const publicBear = async (
   bear: Bear,
   paths: PhotoPaths,
@@ -59,7 +61,7 @@ const publicBear = async (
   if (!photos.length) throw new Error('Нет портрета для мишки ' + name);
   const card = {
     id,
-    slug: String(id),
+    slug: bear.slug || String(id),
     name,
     birthYear,
     birthMonth: Number(bear.birthMonth),
@@ -67,12 +69,62 @@ const publicBear = async (
     materials,
     shortStory,
     photos,
+    story: text(bear.story),
+    description: text(bear.description),
+    filling: text(bear.filling),
+    eyes: text(bear.eyes),
+    joints: text(bear.joints),
+    accessories: text(bear.accessories),
   };
   if (availability === 'home') return { ...card, availability };
   if (!priceRub) throw new Error('Не указана цена для мишки ' + name);
   return { ...card, availability, priceRub };
 };
 
+const compareBears = (a: Bear, b: Bear) => {
+  const rank = { available: 0, reserved: 1, home: 2 };
+  return (
+    rank[a.availability] - rank[b.availability] ||
+    Date.parse(b.firstPublishedAt ?? b.createdAt) -
+      Date.parse(a.firstPublishedAt ?? a.createdAt) ||
+    b.id - a.id
+  );
+};
+
+const addWorkshop = async (
+  payload: Payload,
+  album: Snapshot,
+  { originals, output }: PhotoPaths,
+) => {
+  const home = await payload.findGlobal({ slug: 'home', draft: false });
+  if (home._status === 'published')
+    album.workshop = {
+      title: home.title,
+      greeting: home.greeting,
+      terms: text(home.terms),
+    };
+  const info = await payload.findGlobal({ slug: 'information', draft: false });
+  if (info._status === 'published')
+    album.information = {
+      purpose: info.purpose,
+      kit: text(info.kit),
+      care: text(info.care),
+      terms: text(info.terms),
+    };
+  const about = await payload.findGlobal({
+    slug: 'about',
+    draft: false,
+    depth: 1,
+  });
+  if (about._status === 'published')
+    album.about = {
+      photo: await renderPhoto(about.photo, 'мастерской', {
+        originals,
+        output,
+      }),
+      paragraphs: about.paragraphs.map(({ text }) => text),
+    };
+};
 export const snapshot = async (
   payload: Payload,
   publicDir: string,
@@ -88,8 +140,52 @@ export const snapshot = async (
     pagination: false,
     where: { _status: { equals: 'published' } },
   });
+  docs.sort(compareBears);
   const bears: PublicBear[] = [];
-  for (const bear of docs)
-    bears.push(await publicBear(bear, { originals, output }));
-  return { bears };
+  const redirects: Record<string, string> = {};
+  for (const bear of docs) {
+    const card = await publicBear(bear, { originals, output });
+    bears.push(card);
+    for (const previous of bear.previousSlugs ?? [])
+      redirects[previous.slug] = card.slug;
+  }
+  const order = await publicOrder(payload, { originals, output }, bears);
+  const album: Snapshot = { bears, redirects, order };
+  await addWorkshop(payload, album, { originals, output });
+  return album;
+};
+
+const publicOrder = async (
+  payload: Payload,
+  paths: PhotoPaths,
+  bears: PublicBear[],
+) => {
+  const order = await payload.findGlobal({
+    slug: 'order',
+    draft: false,
+    depth: 1,
+  });
+  if (order._status !== 'published') return;
+  const photo = (media: Media | number) =>
+    renderPhoto(media, 'на заказ', paths);
+  const steps = await Promise.all(
+    order.steps.map(async (step) => ({
+      title: step.title,
+      text: step.text,
+      photo: step.photo ? await photo(step.photo) : undefined,
+    })),
+  );
+  return {
+    title: order.title,
+    greeting: order.greeting,
+    portrait: await photo(order.portrait),
+    priceRub: order.priceRub ?? undefined,
+    duration: text(order.duration),
+    note: text(order.note),
+    steps,
+    invitation: order.invitation,
+    examples: (order.examples ?? [])
+      .map((bear) => (typeof bear === 'number' ? bear : bear.id))
+      .filter((id) => bears.some((bear) => bear.id === id)),
+  };
 };

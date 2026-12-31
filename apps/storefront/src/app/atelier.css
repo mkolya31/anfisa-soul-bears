@@ -105,3 +105,378 @@ a {
     transform: rotate(-1deg);
   }
 }
+
+.contact {
+  margin-block: 1rem;
+}
+.contact p {
+  font: inherit;
+}
+.contact summary {
+  color: #983f2c;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.contact details p {
+  user-select: text;
+  white-space: pre-wrap;
+}
+
+.order {
+  overflow-wrap: anywhere;
+}
+.order > h2 {
+  margin-top: 3rem;
+  font:
+    400 2rem/1.3 Lora,
+    serif;
+}
+.order h3 {
+  margin: 0;
+  font:
+    400 2.5rem/1.1 'Marck Script',
+    cursive;
+}
+.order .scraps .portrait:nth-child(even) {
+  transform: rotate(2deg);
+}
+.order .scraps h3 {
+  margin-top: 1rem;
+}
+.order .step .note:only-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 701px) {
+  .order .step:nth-of-type(odd) .portrait {
+    order: 1;
+    transform: rotate(2deg);
+  }
+}
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  margin-top: 0.6rem;
+}
+header nav a {
+  letter-spacing: normal;
+  font-size: 1rem;
+}
+main:has(.home) {
+  max-width: none;
+  padding: 0;
+}
+.home {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.welcome,
+.home .terms,
+#about,
+.companions,
+.invitation {
+  margin: 2rem auto;
+  padding-inline: 6vw;
+  max-width: 72rem;
+}
+.welcome h1,
+.home h2,
+.scraps h3 {
+  font:
+    400 clamp(2.3rem, 4vw, 4rem)/1.1 'Marck Script',
+    cursive;
+  margin: 0;
+}
+.welcome p,
+.home .terms {
+  max-width: 64ch;
+  margin: 1.5rem auto;
+}
+.desk {
+  padding: clamp(3rem, 5.6vw, 6rem) 0;
+  background:
+    linear-gradient(#50251022, #39170440),
+    url('./desk.webp') center/cover;
+}
+.desk article {
+  max-width: 1170px;
+  width: 76%;
+  grid-template-columns: 47% 53%;
+  gap: 0;
+  margin: auto;
+  text-align: left;
+}
+.desk .portrait,
+.scraps a {
+  position: relative;
+  padding: 4%;
+  background: #fffaf2;
+  box-shadow:
+    0 3px 6px #42160238,
+    1px 14px 24px #38150740;
+}
+.desk .portrait {
+  transform: rotate(-5deg);
+  z-index: 1;
+}
+.desk .portrait img,
+.scraps img {
+  width: 100%;
+  height: auto;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.desk .portrait::before,
+.desk .note::after,
+.scraps a::before {
+  content: '';
+  position: absolute;
+  width: 40%;
+  height: clamp(1.8rem, 3vw, 3rem);
+  top: -0.9rem;
+  left: 30%;
+  background: #c38e53b0;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+.desk .note {
+  position: relative;
+  border: none;
+  transform: rotate(1deg) translateX(-4%);
+  background: radial-gradient(
+    ellipse at 46% 41%,
+    #fff4e5,
+    #ffe7cd 78%,
+    #ebc6a4
+  );
+  padding: 10% 7% 10% 14%;
+  box-shadow: 0 8px 12px #37130250;
+}
+.desk .note::after {
+  left: auto;
+  right: -3%;
+  width: 24%;
+  transform: rotate(24deg);
+}
+.desk h2 {
+  margin: 1rem 0;
+  font-size: clamp(3.5rem, 7.4vw, 7rem);
+}
+.desk .note > span {
+  font:
+    400 1.1rem Lora,
+    serif;
+}
+.desk .button {
+  outline: 1px dashed #ffd6a992;
+  outline-offset: -5px;
+  border-radius: 9px;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-bottom: -0.5rem;
+}
+.pager button {
+  font: inherit;
+  font-size: 1.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.scraps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 2rem;
+  margin-top: 2rem;
+}
+.scraps a {
+  color: inherit;
+  text-decoration: none;
+  transform: rotate(-2deg);
+}
+.scraps a:nth-child(even) {
+  transform: rotate(2deg);
+}
+.scraps a:hover h3 {
+  text-decoration: underline;
+}
+.scraps h3 {
+  font-size: 2.4rem;
+  margin-top: 1rem;
+}
+#about article {
+  text-align: left;
+  margin: 4rem auto;
+}
+@media (max-width: 700px) {
+  .desk article {
+    width: 84%;
+    grid-template-columns: 100%;
+  }
+  .desk .portrait {
+    transform: rotate(-3deg);
+  }
+  .desk .note {
+    margin-top: 1.5rem;
+    transform: rotate(1deg);
+    padding: 9%;
+  }
+  .desk .note p {
+    font-size: 1.08rem;
+  }
+}
+
+.bear-detail {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  margin-bottom: 2rem;
+}
+.bear-detail .note {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 1rem 0;
+}
+.bear-detail h1 {
+  font-size: clamp(3.3rem, 7vw, 6.75rem);
+}
+.bear-detail .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.gallery {
+  background: #fffaf2;
+  padding: 12px;
+  box-shadow: 0 3px 12px #50231222;
+}
+.gallery button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.gallery .enlarge {
+  position: relative;
+  width: 100%;
+  display: block;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+.enlarge span,
+.gallery dialog button {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #fff0dc;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font:
+    26px/44px Manrope,
+    sans-serif;
+}
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 14px 0 4px;
+}
+.thumbs button {
+  width: 62px;
+}
+.thumbs img {
+  object-fit: cover;
+}
+.thumbs [aria-pressed='true'] {
+  outline: 2px solid #983f2c;
+  outline-offset: 3px;
+}
+.gallery dialog {
+  border: 0;
+  background: #fffaf2;
+  color: inherit;
+  padding: 8px;
+  max-width: 96vw;
+  max-height: 96dvh;
+}
+.gallery dialog::backdrop {
+  background: #201412ad;
+}
+.gallery dialog img {
+  width: auto;
+  max-width: 90vw;
+  max-height: 90dvh;
+  aspect-ratio: auto;
+}
+.gallery dialog button {
+  top: 12px;
+  bottom: auto;
+}
+.bear-story {
+  max-width: 65ch;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.bear-story details {
+  border-top: 1px dashed #bb8c6a;
+  padding: 1rem 0;
+}
+.bear-story summary {
+  cursor: pointer;
+  font:
+    1.2rem Lora,
+    serif;
+}
+.bear-story dd {
+  margin: 0 0 1rem;
+  white-space: pre-line;
+}
+.bear-story dt {
+  font-weight: bold;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .enlarge img {
+    transition: transform 0.25s;
+  }
+  .enlarge:hover img {
+    transform: scale(1.035);
+  }
+}
+@media (max-width: 700px) {
+  .bear-detail {
+    grid-template-columns: 100%;
+    gap: 18px;
+  }
+  .gallery {
+    width: min(100%, 38dvh);
+    margin: auto;
+    padding: 9px;
+  }
+  .bear-detail .note {
+    padding: 0;
+  }
+  .bear-story p,
+  .bear-detail p {
+    font-size: 1rem;
+  }
+}

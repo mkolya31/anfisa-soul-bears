@@ -91,8 +91,18 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    home: Home;
+    about: About;
+    information: Information;
+    order: Order;
+  };
+  globalsSelect: {
+    home: HomeSelect<false> | HomeSelect<true>;
+    about: AboutSelect<false> | AboutSelect<true>;
+    information: InformationSelect<false> | InformationSelect<true>;
+    order: OrderSelect<false> | OrderSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -178,7 +188,15 @@ export interface Media {
  */
 export interface Bear {
   id: number;
+  firstPublishedAt?: string | null;
   name: string;
+  slug?: string | null;
+  previousSlugs?:
+    | {
+        slug: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Первая фотография станет портретом.
    */
@@ -188,6 +206,15 @@ export interface Bear {
   heightCm: number;
   materials: string;
   shortStory: string;
+  story?: string | null;
+  description?: string | null;
+  filling?: string | null;
+  eyes?: string | null;
+  joints?: string | null;
+  accessories?: string | null;
+  /**
+   * После первой публикации меняйте доступность в списке «Мишки».
+   */
   availability: 'available' | 'reserved' | 'home';
   priceRub?: number | null;
   updatedAt: string;
@@ -414,13 +441,27 @@ export interface MediaSelect<T extends boolean = true> {
  * via the `definition` "bears_select".
  */
 export interface BearsSelect<T extends boolean = true> {
+  firstPublishedAt?: T;
   name?: T;
+  slug?: T;
+  previousSlugs?:
+    | T
+    | {
+        slug?: T;
+        id?: T;
+      };
   photos?: T;
   birthMonth?: T;
   birthYear?: T;
   heightCm?: T;
   materials?: T;
   shortStory?: T;
+  story?: T;
+  description?: T;
+  filling?: T;
+  eyes?: T;
+  joints?: T;
+  accessories?: T;
   availability?: T;
   priceRub?: T;
   updatedAt?: T;
@@ -498,6 +539,148 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home".
+ */
+export interface Home {
+  id: number;
+  title: string;
+  greeting: string;
+  terms?: string | null;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about".
+ */
+export interface About {
+  id: number;
+  photo: number | Media;
+  paragraphs: {
+    text: string;
+    id?: string | null;
+  }[];
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "information".
+ */
+export interface Information {
+  id: number;
+  purpose: string;
+  kit?: string | null;
+  care?: string | null;
+  /**
+   * Текст виден на главной, у свободных мишек и на странице заказа.
+   */
+  terms?: string | null;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order".
+ */
+export interface Order {
+  id: number;
+  title: string;
+  greeting: string;
+  portrait: number | Media;
+  priceRub?: number | null;
+  duration?: string | null;
+  /**
+   * Заменяет срок у первой кнопки Telegram.
+   */
+  note?: string | null;
+  steps: {
+    title: string;
+    text: string;
+    photo?: (number | null) | Media;
+    id?: string | null;
+  }[];
+  examples?: (number | Bear)[] | null;
+  invitation: string;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home_select".
+ */
+export interface HomeSelect<T extends boolean = true> {
+  title?: T;
+  greeting?: T;
+  terms?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about_select".
+ */
+export interface AboutSelect<T extends boolean = true> {
+  photo?: T;
+  paragraphs?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "information_select".
+ */
+export interface InformationSelect<T extends boolean = true> {
+  purpose?: T;
+  kit?: T;
+  care?: T;
+  terms?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "order_select".
+ */
+export interface OrderSelect<T extends boolean = true> {
+  title?: T;
+  greeting?: T;
+  portrait?: T;
+  priceRub?: T;
+  duration?: T;
+  note?: T;
+  steps?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        photo?: T;
+        id?: T;
+      };
+  examples?: T;
+  invitation?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

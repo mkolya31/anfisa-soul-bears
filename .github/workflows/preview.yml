@@ -17,6 +17,11 @@ jobs:
         with:
           persist-credentials: false
       - run: bash deploy/test-source.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: pnpm test:stack
       - run: bash deploy/test-preview.sh
   deploy:
     if: github.event_name == 'push' && !github.event.created && github.repository == 'mkolya31/anfisa-soul-bears'
@@ -27,7 +32,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: docker build --build-arg "RELEASE=${GITHUB_SHA:0:12}" -t "anfisa-preview:$GITHUB_SHA" deploy/preview
+      - run: |
+          for service in init cms worker nginx; do
+            target=$service
+            if [ "$service" = init ]; then target=base; fi
+            docker build --target "$target" -t "anfisa-$service:$GITHUB_SHA" .
+          done
       - name: Transfer release to VPS
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
@@ -41,6 +51,6 @@ jobs:
           trap 'rm -f "$key" "$hosts"' EXIT
           printf '%s\n' "$DEPLOY_KEY" | tr -d '\r' > "$key"
           printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > "$hosts"
-          docker save "anfisa-preview:$GITHUB_SHA" | gzip | ssh -T -i "$key" \
+          docker save "anfisa-init:$GITHUB_SHA" "anfisa-cms:$GITHUB_SHA" "anfisa-worker:$GITHUB_SHA" "anfisa-nginx:$GITHUB_SHA" | gzip | ssh -T -i "$key" \
             -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
             "${DEPLOY_TARGET%$'\r'}" "$GITHUB_SHA"

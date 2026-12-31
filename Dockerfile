@@ -1,3 +1,10 @@
+FROM nginx:1.29-alpine AS nginx
+COPY nginx.conf /etc/nginx/bootstrap.conf
+COPY deploy/nginx.sh /etc/nginx/serve.sh
+COPY deploy/access.conf /etc/nginx/access.conf
+RUN mkdir /releases && chmod 0777 /releases
+ENTRYPOINT ["sh","/etc/nginx/serve.sh"]
+
 FROM node:24-bookworm-slim AS dependencies
 WORKDIR /atelier
 ENV NEXT_TELEMETRY_DISABLED=1 PAYLOAD_TELEMETRY_DISABLED=true
